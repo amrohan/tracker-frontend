@@ -49,7 +49,14 @@ type ErrorState = { touched(): boolean; errors(): readonly { kind: string }[] };
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label class="text-sm font-medium text-text">Password</label>
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-sm font-medium text-text">Password</label>
+            <a
+              routerLink="/forgot-password"
+              class="text-xs font-medium text-primary hover:underline"
+              >Forgot password?</a
+            >
+          </div>
           <nz-form-item class="mb-0!">
             <nz-form-control [nzErrorTip]="passwordError() || ''">
               <nz-input-password>
@@ -64,6 +71,20 @@ type ErrorState = { touched(): boolean; errors(): readonly { kind: string }[] };
             </nz-form-control>
           </nz-form-item>
         </div>
+
+        @if (resetSuccess() && !serverError()) {
+          <p
+            class="flex items-center gap-2 rounded-xl bg-success-container px-3.5 py-2.5 text-sm text-on-success-container"
+            role="status"
+          >
+            <nz-icon
+              nzType="check-circle"
+              nzTheme="fill"
+              class="shrink-0"
+            />
+            Your password has been updated. Sign in with your new password.
+          </p>
+        }
 
         @if (serverError(); as msg) {
           <p
@@ -117,6 +138,9 @@ export class LoginPage {
   protected readonly busy = signal(false);
   protected readonly attempted = signal(false);
   protected readonly serverError = signal<string | null>(null);
+  protected readonly resetSuccess = computed(
+    () => this.route.snapshot.queryParamMap.get("reset") === "success",
+  );
 
   protected readonly emailError = computed(() =>
     this.message(this.f.email(), {

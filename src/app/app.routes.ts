@@ -31,6 +31,21 @@ export const routes: Routes = [
       import("./features/auth/register-page").then((m) => m.RegisterPage),
   },
   {
+    path: "forgot-password",
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import("./features/auth/forgot-password-page").then(
+        (m) => m.ForgotPasswordComponent,
+      ),
+  },
+  {
+    path: "reset-password",
+    loadComponent: () =>
+      import("./features/auth/reset-password-page").then(
+        (m) => m.ResetPasswordComponent,
+      ),
+  },
+  {
     path: "",
     canActivate: [authGuard],
     loadComponent: () => import("./features/shell/shell").then((m) => m.Shell),

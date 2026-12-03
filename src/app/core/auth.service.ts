@@ -27,6 +27,20 @@ export class AuthService {
     this.apply(await firstValueFrom(this.http.post<AuthResponse>('/api/auth/register', body)));
   }
 
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    return firstValueFrom(
+      this.http.post<{ message: string }>('/api/auth/forgot-password', { email }),
+    );
+  }
+
+  async resetPassword(body: { token: string; newPassword: string }): Promise<{ message: string }> {
+    const res = await firstValueFrom(
+      this.http.post<{ message: string }>('/api/auth/reset-password', body),
+    );
+    this.clear();
+    return res;
+  }
+
   /** Single-flight: concurrent 401s share one refresh request. */
   refresh(): Promise<boolean> {
     if (!this.inFlight) {

@@ -8,7 +8,7 @@ import { catchError, from, switchMap, throwError } from "rxjs";
 import { AuthService } from "./auth.service";
 import { environment } from "../../environments/environment.production";
 
-const ANONYMOUS = /^\/api\/(auth\/(login|register|refresh|logout)|meta\/)/;
+const ANONYMOUS = /^\/api\/(auth\/(login|register|refresh|logout|forgot-password|reset-password)|meta\/)/;
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
