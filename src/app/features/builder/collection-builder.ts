@@ -65,253 +65,260 @@ import { FieldEditor } from "./field-editor";
     CoverView,
   ],
   template: `
-    <div class="builder">
-      <a
-        nz-button
-        nzType="text"
-        class="back"
-        [routerLink]="isEdit() ? ['/collections', id()] : ['/']"
-      >
-        <nz-icon nzType="arrow-left" />
-        {{ isEdit() ? "Back to tracker" : "My trackers" }}
-      </a>
+    <div class="flex-1 min-h-0 flex flex-col">
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        <div class="max-w-3xl mx-auto px-3 sm:px-4 lg:px-6 pt-3 pb-6">
+          <a
+            nz-button
+            nzType="text"
+            class="back"
+            [routerLink]="isEdit() ? ['/collections', id()] : ['/']"
+          >
+            <nz-icon nzType="arrow-left" />
+            {{ isEdit() ? "Back to tracker" : "My trackers" }}
+          </a>
 
-      <header class="head">
-        <h1>{{ isEdit() ? "Edit tracker" : "New tracker" }}</h1>
-        <p class="lead">
-          Give it a name and a look, then add the fields you want to record.
-        </p>
-      </header>
+          <header class="head">
+            <h1>{{ isEdit() ? "Edit tracker" : "New tracker" }}</h1>
+            <p class="lead">
+              Give it a name and a look, then add the fields you want to record.
+            </p>
+          </header>
 
-      @if (isEdit() && !hydrated()) {
-        <div class="loading-state">
-          <nz-spin nzSimple />
-        </div>
-      } @else {
-        <!-- ============ LOOK & FEEL ============ -->
-        <section class="card looks" aria-labelledby="looks-h">
-          <h2 id="looks-h" class="sr-only">Cover and icon</h2>
+          @if (isEdit() && !hydrated()) {
+            <div class="loading-state">
+              <nz-spin nzSimple />
+            </div>
+          } @else {
+            <!-- ============ LOOK & FEEL ============ -->
+            <section class="card looks" aria-labelledby="looks-h">
+              <h2 id="looks-h" class="sr-only">Cover and icon</h2>
 
-          <div class="hero" [style.background]="coverCss()">
-            @if (showExistingImage()) {
-              <app-cover-view
-                class="fill"
-                [cover]="cover()"
-                [collectionId]="id()!"
-              />
-            }
-            <button
-              type="button"
-              nz-button
-              nzType="primary"
-              class="cover-btn"
-              (click)="pickCover()"
-            >
-              <nz-icon nzType="picture" />
-              {{ hasCover() ? "Change cover" : "Add cover" }}
-            </button>
-          </div>
+              <div class="hero" [style.background]="coverCss()">
+                @if (showExistingImage()) {
+                  <app-cover-view
+                    class="fill"
+                    [cover]="cover()"
+                    [collectionId]="id()!"
+                  />
+                }
+                <button
+                  type="button"
+                  nz-button
+                  nzType="primary"
+                  class="cover-btn"
+                  (click)="pickCover()"
+                >
+                  <nz-icon nzType="picture" />
+                  {{ hasCover() ? "Change cover" : "Add cover" }}
+                </button>
+              </div>
 
-          <div class="icon-line">
-            <button
-              type="button"
-              class="big-icon"
-              (click)="showIcons.set(!showIcons())"
-              [attr.aria-expanded]="showIcons()"
-              aria-label="Choose an icon"
-            >
-              <span aria-hidden="true">{{ icon() }}</span>
-              <nz-icon nzType="edit" class="edit-badge" aria-hidden="true" />
-            </button>
-            <p class="muted icon-hint">Tap the icon to change it</p>
-          </div>
+              <div class="icon-line">
+                <button
+                  type="button"
+                  class="big-icon"
+                  (click)="showIcons.set(!showIcons())"
+                  [attr.aria-expanded]="showIcons()"
+                  aria-label="Choose an icon"
+                >
+                  <span aria-hidden="true">{{ icon() }}</span>
+                  <nz-icon nzType="edit" class="edit-badge" aria-hidden="true" />
+                </button>
+                <p class="muted icon-hint">Tap the icon to change it</p>
+              </div>
 
-          @if (showIcons()) {
-            <div class="icon-panel">
-              <div class="emojis" role="group" aria-label="Icons">
-                @for (e of emojis; track e) {
-                  <button
-                    type="button"
-                    class="emoji"
-                    [class.on]="icon() === e"
-                    [attr.aria-pressed]="icon() === e"
-                    (click)="icon.set(e)"
-                  >
-                    {{ e }}
+              @if (showIcons()) {
+                <div class="icon-panel">
+                  <div class="emojis" role="group" aria-label="Icons">
+                    @for (e of emojis; track e) {
+                      <button
+                        type="button"
+                        class="emoji"
+                        [class.on]="icon() === e"
+                        [attr.aria-pressed]="icon() === e"
+                        (click)="icon.set(e)"
+                      >
+                        {{ e }}
+                      </button>
+                    }
+                  </div>
+                  <input
+                    nz-input
+                    maxlength="16"
+                    (input)="onCustomIcon($event)"
+                    placeholder="Or paste any emoji"
+                    class="custom-emoji"
+                  />
+                </div>
+              }
+            </section>
+
+            <!-- ============ DETAILS ============ -->
+            <section class="card details-card" aria-labelledby="details-h">
+              <h2 id="details-h">Details</h2>
+              <div class="form-group">
+                <label class="form-label">Name</label>
+                <input
+                  nz-input
+                  maxlength="100"
+                  [value]="name()"
+                  (input)="name.set(text($event))"
+                  placeholder="e.g. Movies, Hangouts, Car maintenance"
+                />
+                <span class="hint align-end tabular-nums">{{ name().length }}/100</span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Description (optional)</label>
+                <textarea
+                  nz-input
+                  rows="2"
+                  maxlength="1000"
+                  [value]="description()"
+                  (input)="description.set(text($event))"
+                  placeholder="Brief description"
+                ></textarea>
+              </div>
+            </section>
+
+            <!-- ============ FIELDS ============ -->
+            <section class="card" aria-labelledby="fields-h">
+              <div
+                class="flex items-start justify-between gap-3 pb-3 mb-3 border-b border-outline-variant"
+              >
+                <div>
+                  <h2 id="fields-h" class="m-0 flex items-center gap-2">
+                    Fields <span class="count tabular-nums">{{ fields().length }}</span>
+                  </h2>
+                  <p class="muted small-text mt-1">
+                    Each field is one detail you record. Drag to reorder.
+                  </p>
+                </div>
+                <button
+                  nz-button
+                  nzType="primary"
+                  type="button"
+                  class="add-top shrink-0"
+                  (click)="addField()"
+                >
+                  Add field
+                </button>
+              </div>
+
+              <div class="quick" role="group" aria-label="Quick add a field">
+                <span class="quick-label">Quick add</span>
+                @for (t of quickTypes; track t) {
+                  <button type="button" class="chip" (click)="addField(t)">
+                    <nz-icon [nzType]="typeIcon(t)" /> {{ typeLabel(t) }}
                   </button>
                 }
               </div>
-              <input
-                nz-input
-                maxlength="16"
-                (input)="onCustomIcon($event)"
-                placeholder="Or paste any emoji"
-                class="custom-emoji"
-              />
-            </div>
+
+              @if (fields().length === 0) {
+                <div class="empty">
+                  <nz-icon nzType="unordered-list" class="empty-icon" />
+                  <p><strong>No fields yet</strong></p>
+                  <p class="muted">
+                    Start with a Text field for the name, then add dates, ratings or
+                    links to other trackers.
+                  </p>
+                  <button
+                    nz-button
+                    nzType="default"
+                    type="button"
+                    (click)="addField('text')"
+                  >
+                    Add a text field
+                  </button>
+                </div>
+              }
+
+              <div cdkDropList (cdkDropListDropped)="drop($event)">
+                @for (f of fields(); track f.cid; let i = $index) {
+                  <div cdkDrag class="drag-row">
+                    <app-field-editor
+                      [field]="f"
+                      (fieldChange)="updateField(i, $event)"
+                      [collections]="targets()"
+                      [index]="i"
+                      [count]="fields().length"
+                      (removed)="removeField(i)"
+                      (moveUp)="move(i, -1)"
+                      (moveDown)="move(i, 1)"
+                    />
+                  </div>
+                }
+              </div>
+
+              @if (fields().length > 2) {
+                <button
+                  nz-button
+                  nzType="dashed"
+                  type="button"
+                  class="add-bottom"
+                  (click)="addField()"
+                >
+                  <nz-icon nzType="plus" /> Add another field
+                </button>
+              }
+            </section>
+
+            @if (problems().length) {
+              <div class="problems" role="alert">
+                <nz-icon nzType="exclamation-circle" class="problem-icon" />
+                <div>
+                  <strong>Please fix before saving</strong>
+                  <ul>
+                    @for (p of problems(); track p) {
+                      <li>{{ p }}</li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            }
           }
-        </section>
+        </div>
+      </div>
 
-        <!-- ============ DETAILS ============ -->
-        <section class="card details-card" aria-labelledby="details-h">
-          <h2 id="details-h">Details</h2>
-          <div class="form-group">
-            <label class="form-label">Name</label>
-            <input
-              nz-input
-              maxlength="100"
-              [value]="name()"
-              (input)="name.set(text($event))"
-              placeholder="e.g. Movies, Hangouts, Car maintenance"
-            />
-            <span class="hint align-end">{{ name().length }}/100</span>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Description (optional)</label>
-            <textarea
-              nz-input
-              rows="2"
-              maxlength="1000"
-              [value]="description()"
-              (input)="description.set(text($event))"
-              placeholder="Brief description"
-            ></textarea>
-          </div>
-        </section>
-
-        <!-- ============ FIELDS ============ -->
-        <section class="card" aria-labelledby="fields-h">
-          <div
-            class="flex justify-between bg-(--app-surface) border-b border-(--app-outline-variant) sticky top-0 z-10 h-20"
-          >
-            <div>
-              <h2 id="fields-h">
-                Fields <span class="count">{{ fields().length }}</span>
-              </h2>
-              <p class="muted small-text">
-                Each field is one detail you record. Drag to reorder.
-              </p>
-            </div>
-            <span class="spacer"></span>
+      <!-- ============ STICKY ACTION BAR ============ -->
+      @if (!isEdit() || hydrated()) {
+        <footer
+          class="shrink-0 bg-surface border-t border-outline-variant px-3 sm:px-4 lg:px-6 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]"
+        >
+          <div class="max-w-3xl mx-auto flex items-center gap-2">
+            <span class="text-xs sm:text-sm text-text-muted tabular-nums">
+              {{ fields().length }}
+              {{ fields().length === 1 ? "field" : "fields" }}
+            </span>
+            <span class="flex-1"></span>
+            <a
+              nz-button
+              nzType="default"
+              [routerLink]="isEdit() ? ['/collections', id()] : ['/']"
+              >Cancel</a
+            >
             <button
               nz-button
               nzType="primary"
               type="button"
-              class="add-top"
-              (click)="addField()"
+              [nzLoading]="saving()"
+              [disabled]="saving()"
+              (click)="save()"
             >
-              Add field
+              {{ isEdit() ? "Save changes" : "Create tracker" }}
             </button>
           </div>
-
-          <div class="quick" role="group" aria-label="Quick add a field">
-            <span class="quick-label">Quick add</span>
-            @for (t of quickTypes; track t) {
-              <button type="button" class="chip" (click)="addField(t)">
-                <nz-icon [nzType]="typeIcon(t)" /> {{ typeLabel(t) }}
-              </button>
-            }
-          </div>
-
-          @if (fields().length === 0) {
-            <div class="empty">
-              <nz-icon nzType="unordered-list" class="empty-icon" />
-              <p><strong>No fields yet</strong></p>
-              <p class="muted">
-                Start with a Text field for the name, then add dates, ratings or
-                links to other trackers.
-              </p>
-              <button
-                nz-button
-                nzType="default"
-                type="button"
-                (click)="addField('text')"
-              >
-                Add a text field
-              </button>
-            </div>
-          }
-
-          <div cdkDropList (cdkDropListDropped)="drop($event)">
-            @for (f of fields(); track f.cid; let i = $index) {
-              <div cdkDrag class="drag-row">
-                <app-field-editor
-                  [field]="f"
-                  (fieldChange)="updateField(i, $event)"
-                  [collections]="targets()"
-                  [index]="i"
-                  [count]="fields().length"
-                  (removed)="removeField(i)"
-                  (moveUp)="move(i, -1)"
-                  (moveDown)="move(i, 1)"
-                />
-              </div>
-            }
-          </div>
-
-          @if (fields().length > 2) {
-            <button
-              nz-button
-              nzType="dashed"
-              type="button"
-              class="add-bottom"
-              (click)="addField()"
-            >
-              <nz-icon nzType="plus" /> Add another field
-            </button>
-          }
-        </section>
-
-        @if (problems().length) {
-          <div class="problems" role="alert">
-            <nz-icon nzType="exclamation-circle" class="problem-icon" />
-            <div>
-              <strong>Please fix before saving</strong>
-              <ul>
-                @for (p of problems(); track p) {
-                  <li>{{ p }}</li>
-                }
-              </ul>
-            </div>
-          </div>
-        }
-
-        <!-- ============ SAVE BAR ============ -->
-        <div class="savebar">
-          <span class="summary"
-            >{{ fields().length }}
-            {{ fields().length === 1 ? "field" : "fields" }}</span
-          >
-          <span class="spacer"></span>
-          <a
-            nz-button
-            nzType="default"
-            [routerLink]="isEdit() ? ['/collections', id()] : ['/']"
-            >Cancel</a
-          >
-          <button
-            nz-button
-            nzType="primary"
-            type="button"
-            [nzLoading]="saving()"
-            [disabled]="saving()"
-            (click)="save()"
-          >
-            {{ isEdit() ? "Save changes" : "Create tracker" }}
-          </button>
-        </div>
+        </footer>
       }
     </div>
   `,
   styles: `
     :host {
-      display: block;
-    }
-    .builder {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 12px 16px 0;
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0%;
+      min-height: 0;
     }
     .back {
       margin-left: -8px;
@@ -556,8 +563,8 @@ import { FieldEditor } from "./field-editor";
       padding: 14px 16px;
       margin-bottom: 16px;
       border-radius: 16px;
-      background: var(--app-error-container, #ffdad6);
-      color: var(--app-on-error-container, #410002);
+      background: var(--app-error-container);
+      color: var(--app-on-error-container);
     }
     .problem-icon {
       font-size: 20px;

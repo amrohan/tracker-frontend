@@ -274,10 +274,18 @@ import { DynamicForm } from "../records/dynamic-form";
     </div>
   `,
   styles: `
+    :host {
+      display: block;
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
     .share-page-container {
       max-width: 52rem;
       margin: 0 auto;
-      padding: 1.5rem 1rem 5rem 1rem;
+      padding: 1.5rem 1rem calc(2rem + env(safe-area-inset-bottom)) 1rem;
     }
 
     /* Hero Section */

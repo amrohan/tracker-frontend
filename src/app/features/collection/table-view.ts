@@ -12,8 +12,9 @@ import {
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 
-import { firstValueFrom, map } from "rxjs";
+import { map } from "rxjs";
 import { NzButtonModule } from "ng-zorro-antd/button";
+import { NzDrawerModule } from "ng-zorro-antd/drawer";
 import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzPaginationModule } from "ng-zorro-antd/pagination";
 import { NzSpinModule } from "ng-zorro-antd/spin";
@@ -66,6 +67,7 @@ export interface TrackerViewPreferences {
   selector: "app-table-view",
   imports: [
     NzButtonModule,
+    NzDrawerModule,
     NzIconModule,
     NzPaginationModule,
     NzSpinModule,
@@ -76,8 +78,10 @@ export interface TrackerViewPreferences {
     SavedFilterDrawer,
   ],
   template: `
-    <div class="page table-page">
+    <div class="flex-1 min-h-0 flex flex-col px-3 md:px-6 pt-1.5 md:pt-3">
+      <!-- ================= TOOLBAR (shrink-0) ================= -->
       <app-record-toolbar
+        class="shrink-0 mb-1.5 md:mb-2"
         [collectionId]="collectionId()"
         [compact]="isMobile()"
         [searchValue]="searchInput()"
@@ -105,98 +109,101 @@ export interface TrackerViewPreferences {
         (export)="export()"
       />
 
-      @if (showFilters()) {
-        <div class="filters">
-          <app-filter-panel
-            [fields]="ctx.fields()"
-            [(filters)]="filters"
-            (close)="showFilters.set(false)"
-          />
-        </div>
-      }
-
-      @if (list.isLoading()) {
-        <div class="loading-bar">
-          <nz-spin nzSimple nzSize="small" />
-        </div>
-      }
-
-      @if (list.error() && !data()) {
-        <div class="empty-state">
-          <div class="empty-icon-box error-box" aria-hidden="true">
-            <nz-icon nzType="disconnect" />
-          </div>
-          <h3>Could not load records</h3>
-          <p>Something went wrong while loading the records.</p>
-          <button
-            nz-button
-            nzType="default"
-            type="button"
-            (click)="list.reload()"
+      <!-- ================= DATA GRID REGION (flex-1 min-h-0) ================= -->
+      <div class="flex-1 min-h-0 flex flex-col relative overflow-hidden">
+        <!-- Non-shifting top progress bar while refreshing existing data -->
+        @if (list.isLoading() && data()) {
+          <div
+            class="loading-track absolute top-0 left-0 right-0 h-0.5 bg-primary-container z-30 overflow-hidden"
+            role="progressbar"
+            aria-label="Refreshing records"
           >
-            <nz-icon nzType="reload" /> Try again
-          </button>
-        </div>
-      } @else if (data(); as d) {
-        @if (d.total === 0 && !hasQuery()) {
-          <div class="empty-state">
-            <div class="empty-icon-box" aria-hidden="true">
-              <nz-icon nzType="file-text" />
-            </div>
-            <h3>No records yet</h3>
-            <p>Add your first entry to {{ ctx.detail.value()?.name }}.</p>
-            <button
-              nz-button
-              nzType="primary"
-              type="button"
-              (click)="ctx.openCreate()"
-            >
-              Add a record
-            </button>
+            <div class="loading-bar-indeterminate h-full bg-primary"></div>
           </div>
-        } @else if (d.total === 0) {
-          <div class="empty-state">
-            <div class="empty-icon-box" aria-hidden="true">
-              <nz-icon nzType="search" />
-            </div>
-            <h3>Nothing matches</h3>
-            <p>Try changing your search or filters.</p>
-            <button
-              nz-button
-              nzType="default"
-              type="button"
-              (click)="clearAll()"
-            >
-              <nz-icon nzType="filter" /> Clear search and filters
-            </button>
-          </div>
-        } @else {
-          <p class="count-line" aria-live="polite">
-            @if (hasQuery() && total()) {
-              {{ d.total }} of {{ total() }} records match
-            } @else {
-              {{ d.total }} {{ d.total === 1 ? "record" : "records" }}
-            }
-          </p>
+        }
 
-          @if (isMobile()) {
-            <app-record-card-list
-              [collectionId]="collectionId()"
-              [titleField]="titleCol()"
-              [cardFields]="cardFields()"
-              [items]="d.items"
-              [references]="d.references"
-              [metrics]="metrics()"
-              [filtered]="hasQuery()"
-              [dimmed]="list.isLoading()"
-              [canEdit]="ctx.canEdit()"
-              (open)="openView($event, d.references)"
-              (edit)="openEdit($event, d.references)"
-              (share)="shareRecord($event, d.references)"
-              (delete)="remove($event)"
-            />
+        @if (list.isLoading() && !data()) {
+          <div class="flex-1 min-h-0 flex items-center justify-center">
+            <nz-spin nzSimple />
+          </div>
+        } @else if (list.error() && !data()) {
+          <div class="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4">
+            <div class="empty-state w-full max-w-md">
+              <div class="empty-icon-box error-box" aria-hidden="true">
+                <nz-icon nzType="disconnect" />
+              </div>
+              <h3>Could not load records</h3>
+              <p>Something went wrong while loading the records.</p>
+              <button
+                nz-button
+                nzType="default"
+                type="button"
+                (click)="list.reload()"
+              >
+                <nz-icon nzType="reload" /> Try again
+              </button>
+            </div>
+          </div>
+        } @else if (data(); as d) {
+          @if (d.total === 0 && !hasQuery()) {
+            <div class="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4">
+              <div class="empty-state w-full max-w-md">
+                <div class="empty-icon-box" aria-hidden="true">
+                  <nz-icon nzType="file-text" />
+                </div>
+                <h3>No records yet</h3>
+                <p>Add your first entry to {{ ctx.detail.value()?.name }}.</p>
+                @if (ctx.canEdit()) {
+                  <button
+                    nz-button
+                    nzType="primary"
+                    type="button"
+                    (click)="ctx.openCreate()"
+                  >
+                    Add a record
+                  </button>
+                }
+              </div>
+            </div>
+          } @else if (d.total === 0) {
+            <div class="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4">
+              <div class="empty-state w-full max-w-md">
+                <div class="empty-icon-box" aria-hidden="true">
+                  <nz-icon nzType="search" />
+                </div>
+                <h3>Nothing matches</h3>
+                <p>Try changing your search or filters.</p>
+                <button
+                  nz-button
+                  nzType="default"
+                  type="button"
+                  (click)="clearAll()"
+                >
+                  <nz-icon nzType="filter" /> Clear search and filters
+                </button>
+              </div>
+            </div>
+          } @else if (isMobile()) {
+            <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-20">
+              <app-record-card-list
+                [collectionId]="collectionId()"
+                [titleField]="titleCol()"
+                [cardFields]="cardFields()"
+                [items]="d.items"
+                [references]="d.references"
+                [metrics]="metrics()"
+                [filtered]="hasQuery()"
+                [dimmed]="list.isLoading()"
+                [canEdit]="ctx.canEdit()"
+                (open)="openView($event, d.references)"
+                (edit)="openEdit($event, d.references)"
+                (share)="shareRecord($event, d.references)"
+                (delete)="remove($event)"
+              />
+            </div>
           } @else {
             <app-record-table
+              class="flex-1 min-h-0 flex flex-col"
               [collectionId]="collectionId()"
               [columns]="columns()"
               [items]="d.items"
@@ -206,6 +213,7 @@ export interface TrackerViewPreferences {
               [sortAscending]="sortDir() === 'asc'"
               [loading]="list.isLoading()"
               [canEdit]="ctx.canEdit()"
+              [selectedRecordId]="ctx.drawerState()?.record?.id ?? null"
               (toggleSort)="toggleSort($event)"
               (open)="openView($event, d.references)"
               (edit)="openEdit($event, d.references)"
@@ -213,26 +221,106 @@ export interface TrackerViewPreferences {
               (delete)="remove($event)"
             />
           }
-
-          <div class="paginator-wrap">
-            <nz-pagination
-              [nzTotal]="d.total"
-              [nzPageIndex]="page()"
-              [nzPageSize]="pageSize()"
-              [nzPageSizeOptions]="[10, 25, 50, 100]"
-              [nzShowSizeChanger]="!isMobile()"
-              [nzShowQuickJumper]="!isMobile()"
-              (nzPageIndexChange)="page.set($event)"
-              (nzPageSizeChange)="pageSize.set($event)"
-              [nzShowTotal]="totalTpl"
-            />
-            <ng-template #totalTpl let-total
-              >Total {{ total }} items</ng-template
-            >
-          </div>
         }
-      }
+      </div>
+
+      <!-- ================= FIXED FOOTER (shrink-0) ================= -->
+      <footer
+        class="shrink-0 h-12 flex items-center justify-between gap-2 pt-1 pb-[env(safe-area-inset-bottom)] border-t border-outline-variant mt-2"
+      >
+        <div class="text-xs text-text-muted tabular-nums truncate" aria-live="polite">
+          @if (data(); as d) {
+            @if (hasQuery() && total()) {
+              {{ d.total }} of {{ total() }} match
+            } @else if (d.total > 0) {
+              Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ d.total }}
+            } @else {
+              0 records
+            }
+          } @else {
+            Loading…
+          }
+        </div>
+
+        @if (data(); as d) {
+          @if (d.total > 0) {
+            @if (isMobile()) {
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  nz-button
+                  nzType="text"
+                  type="button"
+                  class="min-w-10! min-h-10! p-0! inline-flex! items-center! justify-center!"
+                  [disabled]="page() <= 1"
+                  (click)="page.set(page() - 1)"
+                  aria-label="Previous page"
+                >
+                  <nz-icon nzType="left" />
+                </button>
+                <span class="text-xs font-medium text-text tabular-nums px-1.5">
+                  {{ page() }} / {{ totalPages() }}
+                </span>
+                <button
+                  nz-button
+                  nzType="text"
+                  type="button"
+                  class="min-w-10! min-h-10! p-0! inline-flex! items-center! justify-center!"
+                  [disabled]="page() >= totalPages()"
+                  (click)="page.set(page() + 1)"
+                  aria-label="Next page"
+                >
+                  <nz-icon nzType="right" />
+                </button>
+              </div>
+            } @else {
+              <nz-pagination
+                nzSize="small"
+                [nzTotal]="d.total"
+                [nzPageIndex]="page()"
+                [nzPageSize]="pageSize()"
+                [nzPageSizeOptions]="[10, 25, 50, 100]"
+                [nzShowSizeChanger]="true"
+                [nzShowQuickJumper]="isDesktop()"
+                (nzPageIndexChange)="page.set($event)"
+                (nzPageSizeChange)="pageSize.set($event)"
+              />
+            }
+          }
+        }
+      </footer>
     </div>
+
+    <!-- Filters Drawer (Mobile bottom sheet ~85dvh / Desktop right drawer: prevents layout shift) -->
+    <nz-drawer
+      [nzVisible]="showFilters()"
+      [nzPlacement]="isMobile() ? 'bottom' : 'right'"
+      [nzWidth]="isMobile() ? '100%' : 480"
+      [nzHeight]="isMobile() ? '85dvh' : '100%'"
+      [nzTitle]="filterDrawerTitleTpl"
+      (nzOnClose)="showFilters.set(false)"
+    >
+      <ng-template #filterDrawerTitleTpl>
+        <div class="flex items-center gap-2">
+          <nz-icon nzType="filter" class="text-primary" />
+          <span class="font-semibold text-base text-text">Filters</span>
+          @if (filters().length > 0) {
+            <span
+              class="px-2 py-0.5 rounded-full text-xs font-semibold bg-primary-container text-on-primary-container tabular-nums"
+            >
+              {{ filters().length }}
+            </span>
+          }
+        </div>
+      </ng-template>
+      <ng-container *nzDrawerContent>
+        <app-filter-panel
+          [fields]="ctx.fields()"
+          [inDrawer]="true"
+          [(filters)]="filters"
+          (close)="showFilters.set(false)"
+        />
+      </ng-container>
+    </nz-drawer>
 
     <!-- Saved Filter Drawer -->
     <app-saved-filter-drawer
@@ -247,78 +335,30 @@ export interface TrackerViewPreferences {
   `,
   styles: `
     :host {
-      display: block;
-    }
-    .table-page {
-      padding-top: 16px;
-    }
-
-    .filters {
-      margin-bottom: 14px;
-    }
-    .loading-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 2px 10px;
-      color: var(--app-text-muted);
-      font-size: 0.85rem;
-    }
-    .count-line {
-      margin: 4px 2px 10px;
-      font-size: 0.875rem;
-      color: var(--app-text-muted);
-    }
-    .paginator-wrap {
-      margin-top: 16px;
-      display: flex;
-      justify-content: flex-end;
-    }
-
-    .empty-state {
-      min-height: 240px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 36px 20px;
-      margin: 12px 0;
-      border-radius: 16px;
-      border: 1.5px dashed var(--app-outline-variant);
-      background: var(--app-surface);
-    }
-    .empty-icon-box {
-      width: 56px;
-      height: 56px;
-      display: grid;
-      place-items: center;
-      border-radius: 16px;
-      margin-bottom: 14px;
-      background: var(--app-surface-container);
-      color: var(--app-text-muted);
-      font-size: 28px;
-    }
-    .empty-icon-box.error-box {
-      background: var(--app-error-container);
-      color: var(--app-on-error-container);
-    }
-    .empty-state h3 {
-      margin: 0 0 6px;
-      font-size: 1.25rem;
-    }
-    .empty-state p {
-      max-width: 420px;
-      margin: 0 0 18px;
-      font-size: 0.9375rem;
-      line-height: 1.45;
-      color: var(--app-text-muted);
+      flex: 1 1 0%;
+      min-height: 0;
     }
 
-    @media (max-width: 767px) {
-      .table-page {
-        padding-top: 10px;
-        padding-bottom: 96px;
+    .loading-bar-indeterminate {
+      width: 38%;
+      animation: pt-indeterminate 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pt-indeterminate {
+      0% {
+        transform: translateX(-100%);
+      }
+      100% {
+        transform: translateX(300%);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .loading-bar-indeterminate {
+        animation: none;
+        width: 100%;
       }
     }
   `,
@@ -355,6 +395,13 @@ export class TableView {
       .observe("(max-width: 767px)")
       .pipe(map((s) => s.matches)),
     { initialValue: false },
+  );
+
+  protected readonly isDesktop = toSignal(
+    inject(BreakpointObserver)
+      .observe("(min-width: 1024px)")
+      .pipe(map((s) => s.matches)),
+    { initialValue: true },
   );
 
   protected readonly collectionId = computed(() => this.ctx.id() ?? "");
@@ -468,6 +515,22 @@ export class TableView {
     () => this.summary.value()?.metrics ?? [],
   );
 
+  protected readonly totalPages = computed(() => {
+    const total = this.data()?.total ?? 0;
+    return Math.max(1, Math.ceil(total / this.pageSize()));
+  });
+
+  protected readonly rangeStart = computed(() => {
+    const total = this.data()?.total ?? 0;
+    if (total === 0) return 0;
+    return (this.page() - 1) * this.pageSize() + 1;
+  });
+
+  protected readonly rangeEnd = computed(() => {
+    const total = this.data()?.total ?? 0;
+    return Math.min(this.page() * this.pageSize(), total);
+  });
+
   constructor() {
     // reload the list and totals when a drawer saved or deleted a record
     effect(() => {
@@ -507,13 +570,11 @@ export class TableView {
       const fieldIds = new Set(fields.map((f) => f.id));
 
       untracked(() => {
-        // Validate sortBy field
         const currentSortBy = this.sortBy();
         if (currentSortBy && !fieldIds.has(currentSortBy)) {
           this.sortBy.set(null);
         }
 
-        // Validate filters
         const currentFilters = this.filters();
         if (currentFilters.length > 0) {
           const validFilters = currentFilters.filter(
@@ -712,14 +773,12 @@ export class TableView {
 
   protected applyFromSaved(drafts: FilterDraft[]): void {
     this.filters.set(drafts);
-    // this.showFilters.set(drafts.length > 0);
     this.showSavedFilters.set(false);
   }
 
   /** Inline (toolbar pill) application of a saved filter — no drawer needed */
   protected applyFromSavedInline(sf: SavedFilter): void {
     if (this.activeSavedFilterId() === sf.id) {
-      // clicking the active preset again clears it
       this.clearActiveSavedFilter();
       return;
     }
@@ -735,7 +794,7 @@ export class TableView {
       this.filters.set(drafts);
       this.activeSavedFilterId.set(sf.id);
     } catch {
-      this.notify.error('Could not parse this saved filter.');
+      this.notify.error("Could not parse this saved filter.");
     }
   }
 

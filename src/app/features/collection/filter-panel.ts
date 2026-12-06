@@ -29,43 +29,49 @@ import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
     ReferenceSelector,
   ],
   template: `
-    <section class="filter-panel-card" aria-label="Filters">
-      <!-- Header -->
-      <div class="panel-header">
-        <div class="header-main">
-          <div class="header-icon-box" aria-hidden="true">
-            <nz-icon nzType="filter" />
-          </div>
-
-          <div class="header-text">
-            <div class="title-row">
-              <h3 class="panel-title">Filters</h3>
-              @if (filters().length) {
-                <span class="filter-badge">
-                  {{ filters().length }} {{ filters().length === 1 ? "rule" : "rules" }}
-                </span>
-              }
+    <section
+      class="filter-panel-card"
+      [class.in-drawer]="inDrawer()"
+      aria-label="Filters"
+    >
+      @if (!inDrawer()) {
+        <!-- Header -->
+        <div class="panel-header">
+          <div class="header-main">
+            <div class="header-icon-box" aria-hidden="true">
+              <nz-icon nzType="filter" />
             </div>
-            <p class="panel-sub">
-              Narrow down records by matching custom conditions
-            </p>
-          </div>
-        </div>
 
-        <button
-          nz-button
-          nzType="text"
-          nzShape="circle"
-          type="button"
-          class="panel-close-btn"
-          (click)="close.emit()"
-          aria-label="Close filters"
-          nz-tooltip
-          nzTooltipTitle="Close filters"
-        >
-          <nz-icon nzType="close" />
-        </button>
-      </div>
+            <div class="header-text">
+              <div class="title-row">
+                <h3 class="panel-title">Filters</h3>
+                @if (filters().length) {
+                  <span class="filter-badge">
+                    {{ filters().length }} {{ filters().length === 1 ? "rule" : "rules" }}
+                  </span>
+                }
+              </div>
+              <p class="panel-sub">
+                Narrow down records by matching custom conditions
+              </p>
+            </div>
+          </div>
+
+          <button
+            nz-button
+            nzType="text"
+            nzShape="circle"
+            type="button"
+            class="panel-close-btn"
+            (click)="close.emit()"
+            aria-label="Close filters"
+            nz-tooltip
+            nzTooltipTitle="Close filters"
+          >
+            <nz-icon nzType="close" />
+          </button>
+        </div>
+      }
 
       <!-- Filter Rules List -->
       @if (filters().length) {
@@ -342,6 +348,56 @@ import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
       box-shadow: var(--app-shadow-xs);
       margin-bottom: 16px;
       transition: all var(--transition-fast);
+    }
+
+    .filter-panel-card.in-drawer {
+      border: 0;
+      border-radius: 0;
+      padding: 0;
+      box-shadow: none;
+      margin-bottom: 0;
+      background: transparent;
+    }
+
+    .filter-panel-card.in-drawer .rules-list {
+      padding: 0 0 12px;
+      gap: 10px;
+    }
+
+    .filter-panel-card.in-drawer .rule-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: var(--radius-xl);
+      background: var(--app-surface-container-low);
+    }
+
+    .filter-panel-card.in-drawer .rule-step-bar {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .filter-panel-card.in-drawer .rule-fields-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .filter-panel-card.in-drawer .control-box {
+      width: 100%;
+    }
+
+    .filter-panel-card.in-drawer .mobile-delete-btn {
+      display: inline-flex !important;
+      color: var(--app-text-muted);
+      width: 32px !important;
+      height: 32px !important;
+    }
+
+    .filter-panel-card.in-drawer .desktop-delete-btn {
+      display: none !important;
     }
 
     /* ---- Panel Header ---- */
@@ -669,6 +725,7 @@ import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
 })
 export class FilterPanel {
   readonly fields = input.required<Field[]>();
+  readonly inDrawer = input(false);
   readonly filters = model<FilterDraft[]>([]);
   readonly close = output<void>();
 

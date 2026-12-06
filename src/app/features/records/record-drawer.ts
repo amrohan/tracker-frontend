@@ -1,5 +1,5 @@
 import { BreakpointObserver } from "@angular/cdk/layout";
-import { Component, computed, inject, signal, viewChild } from "@angular/core";
+import { Component, computed, effect, inject, signal, untracked, viewChild } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { map } from "rxjs";
 import { NzButtonModule } from "ng-zorro-antd/button";
@@ -47,6 +47,9 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
     <!-- Header Template -->
     <ng-template #titleTpl>
       <div class="drawer-title-block">
+        @if (isMobile()) {
+          <div class="drawer-drag-handle" aria-hidden="true"></div>
+        }
         @if (ctx.detail.value(); as col) {
           <p class="drawer-eyebrow">
             @if (col.icon) {
@@ -63,12 +66,12 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 
     <!-- Unified Drawer Footer (Always at bottom) -->
     <ng-template #footerTpl>
-      <div class="drawer-footer-actions">
+      <div class="drawer-footer-actions pb-[env(safe-area-inset-bottom)]">
         @if (mode() === "view") {
           @if (ctx.canEdit()) {
             <button
               nz-button
-              nzType="primary"
+              nzType="default"
               nzDanger
               type="button"
               (click)="remove()"
@@ -132,8 +135,9 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
     <nz-drawer
       [nzVisible]="visible()"
       [nzPlacement]="isMobile() ? 'bottom' : 'right'"
-      [nzWidth]="isMobile() ? '100%' : 560"
-      [nzHeight]="isMobile() ? '92dvh' : '100%'"
+      [nzWidth]="isMobile() ? '100%' : 520"
+      [nzHeight]="isMobile() ? '90dvh' : '100%'"
+      [nzWrapClassName]="isMobile() ? 'pt-mobile-bottom-sheet' : 'pt-desktop-drawer'"
       [nzTitle]="titleTpl"
       [nzFooter]="footerTpl"
       [nzClosable]="!saving()"
@@ -200,6 +204,14 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
     </nz-drawer>
   `,
   styles: `
+    .drawer-drag-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 9999px;
+      background: var(--app-outline);
+      margin: -4px auto 6px;
+    }
+
     .drawer-title-block {
       display: flex;
       flex-direction: column;
@@ -331,6 +343,32 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
       padding: 4px 0;
     }
 
+    ::ng-deep .pt-mobile-bottom-sheet .ant-drawer-content-wrapper,
+    ::ng-deep .pt-mobile-bottom-sheet .ant-drawer-content {
+      border-top-left-radius: 16px;
+      border-top-right-radius: 16px;
+      overflow: hidden;
+    }
+
+    ::ng-deep .pt-desktop-drawer .ant-drawer-body,
+    ::ng-deep .pt-mobile-bottom-sheet .ant-drawer-body {
+      overscroll-behavior: contain;
+    }
+
+    .form-content ::ng-deep input.ant-input:not(textarea),
+    .form-content ::ng-deep .ant-select-selector,
+    .form-content ::ng-deep .ant-picker {
+      min-height: 40px;
+    }
+
+    @media (max-width: 767px) {
+      .form-content ::ng-deep input.ant-input:not(textarea),
+      .form-content ::ng-deep .ant-select-selector,
+      .form-content ::ng-deep .ant-picker {
+        min-height: 44px;
+      }
+    }
+
     /* ---------------- Mobile Adjustments ---------------- */
     @media (max-width: 560px) {
       .item {
@@ -360,7 +398,7 @@ export class RecordDrawer {
 
   protected readonly isMobile = toSignal(
     inject(BreakpointObserver)
-      .observe("(max-width: 640px)")
+      .observe("(max-width: 767px)")
       .pipe(map((s) => s.matches)),
     { initialValue: false },
   );
@@ -379,6 +417,29 @@ export class RecordDrawer {
 
   protected readonly saving = signal(false);
   protected readonly serverErrors = signal<Record<string, string[]>>({});
+  private lastTriggerEl: HTMLElement | null = null;
+  private wasVisible = false;
+
+  constructor() {
+    effect(() => {
+      const open = this.visible();
+      untracked(() => {
+        if (open && !this.wasVisible) {
+          this.lastTriggerEl =
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null;
+        } else if (!open && this.wasVisible) {
+          const el = this.lastTriggerEl;
+          this.lastTriggerEl = null;
+          if (el && el.isConnected) {
+            queueMicrotask(() => el.focus());
+          }
+        }
+        this.wasVisible = open;
+      });
+    });
+  }
 
   protected readonly title = computed(() => {
     const m = this.mode();

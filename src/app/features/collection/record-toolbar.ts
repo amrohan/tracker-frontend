@@ -29,62 +29,178 @@ export interface ActiveFilterChip {
     NzTooltipModule,
   ],
   template: `
-    <section class="toolbar-wrapper" aria-label="Record controls">
-      <!-- Main Toolbar Row -->
-      <div class="toolbar-main">
-        <!-- Search Input -->
-        <div class="search-box">
-          <nz-input-wrapper>
-            <input
-              nz-input
-              placeholder="Search records…"
-              [value]="searchValue()"
-              (input)="search.emit(text($event))"
-              autocomplete="off"
-              class="search-input"
-            />
-            @if (searchValue()) {
-              <nz-icon
-                nzType="close-circle"
-                class="search-suffix clear-search"
-                (click)="search.emit('')"
-                aria-label="Clear search"
+    <section class="flex flex-col gap-2" aria-label="Record controls">
+      @if (compact()) {
+        <!-- ================= MOBILE COMPACT 2-ROW TOOLBAR (< 768px) ================= -->
+        <div class="flex items-center gap-1.5">
+          <div class="flex-1 min-w-0">
+            <nz-input-wrapper class="mobile-search-wrap">
+              <input
+                nz-input
+                placeholder="Search records…"
+                [value]="searchValue()"
+                (input)="search.emit(text($event))"
+                autocomplete="off"
+                class="mobile-search-input"
               />
-            } @else {
-              <nz-icon nzType="search" class="search-icon search-suffix" />
-            }
-          </nz-input-wrapper>
-        </div>
+              @if (searchValue()) {
+                <nz-icon
+                  nzType="close-circle"
+                  class="search-suffix clear-search"
+                  (click)="search.emit('')"
+                  aria-label="Clear search"
+                />
+              } @else {
+                <nz-icon nzType="search" class="search-icon search-suffix" />
+              }
+            </nz-input-wrapper>
+          </div>
 
-        <!-- Controls Group -->
-        <div class="tools-group">
-          <!-- Filters Toggle Button -->
           <button
             nz-button
             nzType="default"
             type="button"
-            class="tool-btn filter-toggle-btn"
+            class="tool-btn mobile-btn"
+            [class.on]="filtersOpen() || activeFilterCount() > 0"
+            (click)="toggleFilters.emit()"
+            [attr.aria-expanded]="filtersOpen()"
+            aria-label="Filters"
+          >
+            <nz-icon nzType="filter" />
+            <span>Filters</span>
+            @if (activeFilterCount() > 0) {
+              <span class="count-badge">{{ activeFilterCount() }}</span>
+            }
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+            <button
+              nz-button
+              nzType="default"
+              type="button"
+              class="tool-btn mobile-row2-btn"
+              [class.on]="!!sortField()"
+              nz-dropdown
+              [nzDropdownMenu]="sortMenu"
+              nzTrigger="click"
+              aria-label="Sort records"
+            >
+              <nz-icon nzType="swap" [nzRotate]="90" />
+              <span class="truncate max-w-28">{{
+                sortField()?.name ?? "Sort"
+              }}</span>
+            </button>
+
+            <button
+              nz-button
+              nzType="default"
+              type="button"
+              class="tool-btn mobile-row2-btn"
+              [class.on]="savedFiltersOpen() || !!activeSavedFilterId()"
+              (click)="toggleSavedFilters.emit()"
+              aria-label="Saved filters"
+            >
+              <nz-icon
+                nzType="star"
+                [nzTheme]="activeSavedFilterId() ? 'fill' : 'outline'"
+              />
+              <span class="truncate max-w-28">{{
+                activeSavedFilterName() ?? "Saved"
+              }}</span>
+              @if (savedFiltersCount() > 0 && !activeSavedFilterId()) {
+                <span class="text-xs text-text-muted tabular-nums">({{
+                  savedFiltersCount()
+                }})</span>
+              }
+            </button>
+
+            @if (activeSavedFilterId()) {
+              <button
+                nz-button
+                nzType="text"
+                type="button"
+                class="min-w-9! min-h-9! p-0! text-text-muted!"
+                (click)="clearSavedFilter.emit()"
+                aria-label="Clear saved filter preset"
+              >
+                <nz-icon nzType="close" />
+              </button>
+            }
+          </div>
+
+          <button
+            nz-button
+            nzType="text"
+            nzShape="circle"
+            type="button"
+            class="min-w-11! min-h-11! shrink-0 text-text-secondary!"
+            nz-dropdown
+            [nzDropdownMenu]="moreMenu"
+            nzTrigger="click"
+            nzPlacement="bottomRight"
+            aria-label="Import and export actions"
+          >
+            <nz-icon nzType="more" />
+          </button>
+        </div>
+      } @else {
+        <!-- ================= DESKTOP / TABLET SINGLE-ROW TOOLBAR ================= -->
+        <div class="flex items-center gap-2 min-h-9">
+          <div class="flex-1 max-w-105 min-w-44">
+            <nz-input-wrapper>
+              <input
+                nz-input
+                placeholder="Search records…"
+                [value]="searchValue()"
+                (input)="search.emit(text($event))"
+                autocomplete="off"
+                class="desktop-search-input"
+              />
+              @if (searchValue()) {
+                <nz-icon
+                  nzType="close-circle"
+                  class="search-suffix clear-search"
+                  (click)="search.emit('')"
+                  aria-label="Clear search"
+                />
+              } @else {
+                <nz-icon nzType="search" class="search-icon search-suffix" />
+              }
+            </nz-input-wrapper>
+          </div>
+
+          <!-- Filters -->
+          <button
+            nz-button
+            nzType="default"
+            type="button"
+            class="tool-btn"
             [class.on]="filtersOpen() || activeFilterCount() > 0"
             (click)="toggleFilters.emit()"
             [attr.aria-expanded]="filtersOpen()"
             nz-tooltip
-            nzTooltipTitle="Toggle filters panel"
+            nzTooltipTitle="Filter records"
+            aria-label="Filter records"
           >
             <nz-icon nzType="filter" />
-            <span class="label">Filters</span>
+            <span class="hidden! lg:inline!">Filters</span>
             @if (activeFilterCount() > 0) {
-              <span class="count-badge" aria-label="Active filters">
-                {{ activeFilterCount() }}
-              </span>
+              <span class="count-badge" aria-label="Active filters">{{
+                activeFilterCount()
+              }}</span>
             }
           </button>
 
-          <!-- Saved Filter Presets -->
+          <!-- Saved Filters -->
           @if (savedFilters().length > 0) {
-            <div class="saved-presets-container" role="group" aria-label="Saved filters">
+            <div class="flex items-center gap-1 min-w-0" role="group" aria-label="Saved filters">
               @if (activeSavedFilterId()) {
-                <!-- Active Preset Pill -->
-                <div class="active-preset-chip" [title]="'Preset: ' + activeSavedFilterName()">
+                <div
+                  class="active-preset-chip"
+                  [title]="'Preset: ' + activeSavedFilterName()"
+                >
                   <nz-icon nzType="star" nzTheme="fill" class="preset-star" />
                   <span class="preset-title">{{ activeSavedFilterName() }}</span>
                   <button
@@ -99,9 +215,8 @@ export interface ActiveFilterChip {
                   </button>
                 </div>
               } @else {
-                <!-- Inline Preset Pills -->
-                <div class="preset-pills-scroll">
-                  @for (sf of savedFilters().slice(0, inlinePresetCount()); track sf.id) {
+                <div class="hidden xl:flex items-center gap-1">
+                  @for (sf of savedFilters().slice(0, 2); track sf.id) {
                     <button
                       nz-button
                       nzType="default"
@@ -115,255 +230,222 @@ export interface ActiveFilterChip {
                       {{ sf.name }}
                     </button>
                   }
-
-                  @if (savedFilters().length > inlinePresetCount()) {
-                    <button
-                      nz-button
-                      nzType="text"
-                      nzSize="small"
-                      type="button"
-                      class="preset-overflow-btn"
-                      nz-dropdown
-                      [nzDropdownMenu]="overflowMenu"
-                      [nzTrigger]="'click'"
-                      aria-label="More saved filters"
-                    >
-                      +{{ savedFilters().length - inlinePresetCount() }}
-                      <nz-icon nzType="down" class="dropdown-chevron" />
-                    </button>
-
-                    <nz-dropdown-menu #overflowMenu="nzDropdownMenu">
-                      <ul nz-menu>
-                        @for (sf of savedFilters().slice(inlinePresetCount()); track sf.id) {
-                          <li nz-menu-item (click)="selectSavedFilter.emit(sf)">
-                            <div class="flex items-center gap-2">
-                              <nz-icon nzType="filter" />
-                              <span>{{ sf.name }}</span>
-                            </div>
-                          </li>
-                        }
-                      </ul>
-                    </nz-dropdown-menu>
-                  }
                 </div>
               }
 
-              <!-- Manage Saved Presets Drawer Button -->
               <button
                 nz-button
-                nzType="text"
-                nzSize="small"
+                nzType="default"
                 type="button"
-                class="preset-drawer-trigger"
+                class="tool-btn"
+                [class.on]="savedFiltersOpen()"
                 (click)="toggleSavedFilters.emit()"
                 nz-tooltip
-                nzTooltipTitle="Manage saved filters"
-                aria-label="Manage saved filters"
+                nzTooltipTitle="Saved filter presets"
+                aria-label="Saved filter presets"
               >
                 <nz-icon nzType="folder-open" />
+                <span class="hidden! lg:inline!">Saved</span>
               </button>
             </div>
           } @else {
-            <!-- No presets yet: simple Saved button -->
             <button
               nz-button
               nzType="default"
               type="button"
-              class="tool-btn saved-btn"
+              class="tool-btn"
               [class.on]="savedFiltersOpen()"
               (click)="toggleSavedFilters.emit()"
               nz-tooltip
               nzTooltipTitle="Saved filter presets"
+              aria-label="Saved filter presets"
             >
               <nz-icon nzType="star" nzTheme="outline" />
-              <span class="label">Saved</span>
+              <span class="hidden! lg:inline!">Saved</span>
             </button>
           }
 
-          <!-- Mobile / Compact Sort Menu -->
-          @if (compact()) {
-            <button
-              nz-button
-              nzType="default"
-              type="button"
-              class="tool-btn sort-btn"
-              [class.on]="!!sortField()"
-              nz-dropdown
-              [nzDropdownMenu]="sortMenu"
-            >
-              <nz-icon nzType="swap" [nzRotate]="90" />
-              <span class="label">{{ sortField()?.name ?? "Sort" }}</span>
-            </button>
+          <!-- Sort Dropdown -->
+          <button
+            nz-button
+            nzType="default"
+            type="button"
+            class="tool-btn"
+            [class.on]="!!sortField()"
+            nz-dropdown
+            [nzDropdownMenu]="sortMenu"
+            nzTrigger="click"
+            nz-tooltip
+            nzTooltipTitle="Sort records"
+            aria-label="Sort records"
+          >
+            <nz-icon nzType="swap" [nzRotate]="90" />
+            <span class="hidden! lg:inline! truncate max-w-28">{{
+              sortField()?.name ?? "Sort"
+            }}</span>
+          </button>
 
-            <nz-dropdown-menu #sortMenu="nzDropdownMenu">
-              <ul nz-menu>
-                <li nz-menu-item (click)="sortReset.emit()">
-                  <div class="flex items-center gap-2">
-                    <nz-icon [nzType]="sortField() ? '' : 'check'" />
-                    <span>Newest first</span>
-                  </div>
-                </li>
-                @for (f of sortableFields(); track f.id) {
-                  <li nz-menu-item (click)="sortPick.emit(f)">
-                    <div class="flex items-center gap-2">
-                      <nz-icon
-                        [nzType]="
-                          sortField()?.id === f.id
-                            ? sortAscending()
-                              ? 'arrow-up'
-                              : 'arrow-down'
-                            : ''
-                        "
-                      />
-                      <span>{{ f.name }}</span>
-                    </div>
-                  </li>
-                }
-              </ul>
-            </nz-dropdown-menu>
+          <span class="flex-1"></span>
 
-            <!-- Mobile More Actions Menu -->
-            <button
-              nz-button
-              nzType="text"
-              nzShape="circle"
-              type="button"
-              class="more-actions-btn"
-              nz-dropdown
-              [nzDropdownMenu]="moreMenu"
-              aria-label="More actions"
-            >
-              <nz-icon nzType="more" />
-            </button>
+          <!-- Import & Export -->
+          <a
+            nz-button
+            nzType="default"
+            class="tool-btn"
+            [routerLink]="['/collections', collectionId(), 'import']"
+            nz-tooltip
+            nzTooltipTitle="Import CSV or Excel"
+            aria-label="Import records"
+          >
+            <nz-icon nzType="upload" />
+            <span class="hidden! lg:inline!">Import</span>
+          </a>
 
-            <nz-dropdown-menu #moreMenu="nzDropdownMenu">
-              <ul nz-menu>
-                <li nz-menu-item>
-                  <a
-                    class="flex items-center gap-2.5"
-                    [routerLink]="['/collections', collectionId(), 'import']"
-                  >
-                    <nz-icon nzType="upload" />
-                    <span>Import records</span>
-                  </a>
-                </li>
-                <li
-                  nz-menu-item
-                  [nzDisabled]="!canExport()"
-                  (click)="canExport() && export.emit()"
-                >
-                  <div class="flex items-center gap-2.5">
-                    <nz-icon nzType="download" />
-                    <span>Export CSV</span>
-                  </div>
-                </li>
-              </ul>
-            </nz-dropdown-menu>
-          } @else {
-            <!-- Desktop Import & Export Buttons -->
-            <span class="tools-spacer"></span>
-
-            <a
-              nz-button
-              nzType="default"
-              class="tool-btn action-link"
-              [routerLink]="['/collections', collectionId(), 'import']"
-            >
-              <nz-icon nzType="upload" />
-              <span class="label">Import</span>
-            </a>
-
-            <button
-              nz-button
-              nzType="default"
-              type="button"
-              class="tool-btn action-link"
-              [disabled]="!canExport()"
-              (click)="export.emit()"
-            >
-              <nz-icon nzType="download" />
-              <span class="label">Export</span>
-            </button>
-          }
+          <button
+            nz-button
+            nzType="default"
+            type="button"
+            class="tool-btn"
+            [disabled]="!canExport()"
+            (click)="export.emit()"
+            nz-tooltip
+            nzTooltipTitle="Export filtered records to CSV"
+            aria-label="Export CSV"
+          >
+            <nz-icon nzType="download" />
+            <span class="hidden! lg:inline!">Export</span>
+          </button>
         </div>
-      </div>
+      }
 
-      <!-- Active Filter Chips Row -->
+      <!-- Active Filter Chips Strip -->
       @if (activeFilterChips().length > 0) {
-        <div class="active-chips-bar" role="region" aria-label="Active filters">
-          <div class="chips-scroll-wrap">
-            <span class="chips-lead">
-              <nz-icon nzType="filter" class="lead-icon" />
-              <span class="lead-text">Active filters:</span>
+        <div
+          class="flex items-center gap-1.5 overflow-x-auto md:flex-wrap no-scrollbar py-0.5"
+          role="region"
+          aria-label="Active filters"
+        >
+          <span
+            class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted shrink-0"
+          >
+            <nz-icon nzType="filter" class="text-[11px]" />
+            <span class="hidden sm:inline">Filtered:</span>
+          </span>
+
+          @for (chip of activeFilterChips(); track chip.index) {
+            <span class="active-chip">
+              <strong class="font-semibold text-text">{{ chip.fieldName }}</strong>
+              <span class="text-text-muted">{{ chip.opLabel }}</span>
+              @if (chip.valueLabel) {
+                <span class="font-medium text-primary truncate max-w-28">{{
+                  chip.valueLabel
+                }}</span>
+              }
+              <button
+                type="button"
+                class="chip-delete-btn"
+                (click)="removeFilter.emit(chip.index)"
+                [attr.aria-label]="'Remove filter for ' + chip.fieldName"
+              >
+                <nz-icon nzType="close" />
+              </button>
             </span>
+          }
 
-            @for (chip of activeFilterChips(); track chip.index) {
-              <span class="active-chip">
-                <strong class="chip-field-name">{{ chip.fieldName }}</strong>
-                <span class="chip-op-text">{{ chip.opLabel }}</span>
-                @if (chip.valueLabel) {
-                  <span class="chip-value-text">{{ chip.valueLabel }}</span>
-                }
-                <button
-                  type="button"
-                  class="chip-delete-btn"
-                  (click)="removeFilter.emit(chip.index)"
-                  [attr.aria-label]="'Remove filter for ' + chip.fieldName"
-                >
-                  <nz-icon nzType="close" />
-                </button>
-              </span>
-            }
-
-            <button
-              type="button"
-              class="clear-all-text-btn"
-              (click)="clearAllFilters.emit()"
-            >
-              Clear all
-            </button>
-          </div>
+          <button
+            type="button"
+            class="text-xs font-medium text-text-muted hover:text-error px-1.5 py-0.5 rounded bg-transparent border-0 cursor-pointer shrink-0"
+            (click)="clearAllFilters.emit()"
+          >
+            Clear all
+          </button>
         </div>
       }
     </section>
+
+    <!-- Sort Menu -->
+    <nz-dropdown-menu #sortMenu="nzDropdownMenu">
+      <ul nz-menu>
+        <li nz-menu-item (click)="sortReset.emit()">
+          <div class="flex items-center gap-2">
+            <nz-icon [nzType]="sortField() ? '' : 'check'" />
+            <span>Default order</span>
+          </div>
+        </li>
+        @for (f of sortableFields(); track f.id) {
+          <li nz-menu-item (click)="sortPick.emit(f)">
+            <div class="flex items-center gap-2">
+              <nz-icon
+                [nzType]="
+                  sortField()?.id === f.id
+                    ? sortAscending()
+                      ? 'arrow-up'
+                      : 'arrow-down'
+                    : ''
+                "
+              />
+              <span>{{ f.name }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+    </nz-dropdown-menu>
+
+    <!-- Mobile More Menu -->
+    <nz-dropdown-menu #moreMenu="nzDropdownMenu">
+      <ul nz-menu>
+        <li nz-menu-item>
+          <a
+            class="flex items-center gap-2.5 text-inherit"
+            [routerLink]="['/collections', collectionId(), 'import']"
+          >
+            <nz-icon nzType="upload" />
+            <span>Import records</span>
+          </a>
+        </li>
+        <li
+          nz-menu-item
+          [nzDisabled]="!canExport()"
+          (click)="canExport() && export.emit()"
+        >
+          <div class="flex items-center gap-2.5">
+            <nz-icon nzType="download" />
+            <span>Export CSV</span>
+          </div>
+        </li>
+      </ul>
+    </nz-dropdown-menu>
   `,
   styles: `
     :host {
       display: block;
     }
 
-    .toolbar-wrapper {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 12px;
+    .no-scrollbar {
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
     }
 
-    /* ---- Main Toolbar Row ---- */
-    .toolbar-main {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 38px;
-    }
-
-    .search-box {
-      flex: 0 1 340px;
-      min-width: 180px;
-    }
-
-    .search-input {
-      height: 36px !important;
+    .desktop-search-input {
+      height: 34px !important;
       border-radius: var(--radius-md) !important;
-      background: var(--app-surface) !important;
-      border: 1px solid var(--app-outline) !important;
-      font-size: 0.8125rem !important;
-      transition: all var(--transition-fast) !important;
+      font-size: 0.875rem !important;
+    }
 
-      &:focus {
-        border-color: var(--app-primary) !important;
-        box-shadow: 0 0 0 2px var(--app-primary-container) !important;
-      }
+    ::ng-deep .mobile-search-wrap.ant-input-affix-wrapper {
+      height: 44px !important;
+      padding: 0 11px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      border-radius: var(--radius-md) !important;
+    }
+
+    .mobile-search-input {
+      font-size: 0.9375rem !important;
+      padding: 0 !important;
     }
 
     .search-icon {
@@ -374,26 +456,14 @@ export interface ActiveFilterChip {
     .clear-search {
       color: var(--app-text-muted);
       cursor: pointer;
-      &:hover {
-        color: var(--app-text);
-      }
     }
-
-    /* ---- Tools Group ---- */
-    .tools-group {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .tools-spacer {
-      flex: 1 1 auto;
+    .clear-search:hover {
+      color: var(--app-text);
     }
 
     .tool-btn {
-      height: 36px !important;
+      height: 34px !important;
+      padding: 0 10px !important;
       border-radius: var(--radius-md) !important;
       font-size: 0.8125rem !important;
       font-weight: 500 !important;
@@ -403,20 +473,30 @@ export interface ActiveFilterChip {
       background: var(--app-surface) !important;
       border: 1px solid var(--app-outline) !important;
       color: var(--app-text) !important;
-      transition: all var(--transition-fast) !important;
+      flex-shrink: 0;
+    }
 
-      &:hover {
-        border-color: var(--app-primary) !important;
-        color: var(--app-primary) !important;
-        background: var(--app-primary-container) !important;
-      }
+    .tool-btn:hover,
+    .tool-btn.on {
+      border-color: var(--app-primary) !important;
+      color: var(--app-primary) !important;
+      background: var(--app-primary-container) !important;
+    }
 
-      &.on {
-        border-color: var(--app-primary) !important;
-        color: var(--app-primary) !important;
-        background: var(--app-primary-container) !important;
-        font-weight: 600 !important;
-      }
+    .tool-btn.on {
+      font-weight: 600 !important;
+    }
+
+    .mobile-btn {
+      height: 44px !important;
+      min-width: 44px !important;
+      padding: 0 12px !important;
+    }
+
+    .mobile-row2-btn {
+      height: 40px !important;
+      min-width: 44px !important;
+      padding: 0 10px !important;
     }
 
     .count-badge {
@@ -427,97 +507,38 @@ export interface ActiveFilterChip {
       padding: 0 5px;
       border-radius: var(--radius-full);
       background: var(--app-primary);
-      color: #ffffff;
+      color: var(--app-on-primary);
       font-size: 0.6875rem;
       font-weight: 700;
       line-height: 1;
-    }
-
-    /* ---- Saved Presets Container ---- */
-    .saved-presets-container {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
-
-    .preset-pills-scroll {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-      &::-webkit-scrollbar {
-        display: none;
-      }
+      font-variant-numeric: tabular-nums;
     }
 
     .preset-pill-btn {
-      height: 32px !important;
+      height: 28px !important;
       padding: 0 10px !important;
       border-radius: var(--radius-full) !important;
       font-size: 0.75rem !important;
-      font-weight: 500 !important;
-      max-width: 120px;
+      max-width: 112px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      background: var(--app-surface) !important;
-      border: 1px solid var(--app-outline-variant) !important;
-      color: var(--app-text-secondary) !important;
-      transition: all var(--transition-fast) !important;
-
-      &:hover {
-        border-color: var(--app-primary) !important;
-        color: var(--app-primary) !important;
-        background: var(--app-primary-container) !important;
-      }
+      border-color: var(--app-outline-variant) !important;
     }
 
-    .preset-overflow-btn {
-      height: 30px !important;
-      padding: 0 6px !important;
-      font-size: 0.75rem !important;
-      color: var(--app-text-muted);
-      border-radius: var(--radius-sm);
-    }
-
-    .dropdown-chevron {
-      font-size: 10px;
-      margin-left: 2px;
-      opacity: 0.7;
-    }
-
-    .preset-drawer-trigger {
-      height: 32px !important;
-      width: 32px !important;
-      display: grid;
-      place-items: center;
-      color: var(--app-text-muted);
-      border-radius: var(--radius-md) !important;
-      flex-shrink: 0;
-
-      &:hover {
-        color: var(--app-text);
-        background: var(--app-surface-container-high) !important;
-      }
-    }
-
-    /* ---- Active Preset Chip ---- */
     .active-preset-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 32px;
-      padding: 0 8px 0 10px;
+      height: 30px;
+      padding: 0 6px 0 10px;
       border-radius: var(--radius-full);
       background: var(--app-primary-container);
       border: 1px solid var(--app-primary);
       color: var(--app-on-primary-container);
       font-size: 0.75rem;
       font-weight: 600;
-      max-width: 220px;
+      max-width: 180px;
       min-width: 0;
     }
 
@@ -548,91 +569,25 @@ export interface ActiveFilterChip {
       cursor: pointer;
       padding: 0;
       font-size: 10px;
-      transition: background-color var(--transition-fast);
-
-      &:hover {
-        background: var(--app-primary);
-        color: #ffffff;
-      }
     }
-
-    .more-actions-btn {
-      color: var(--app-text-muted);
-      &:hover {
-        color: var(--app-text);
-        background: var(--app-surface-container-high);
-      }
-    }
-
-    /* ---- Active Filter Chips Row ---- */
-    .active-chips-bar {
-      display: flex;
-      align-items: center;
-      padding: 4px 0 2px;
-    }
-
-    .chips-scroll-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      min-width: 0;
-      width: 100%;
-    }
-
-    .chips-lead {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 0.6875rem;
-      font-weight: 600;
-      color: var(--app-text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-right: 2px;
-    }
-
-    .lead-icon {
-      font-size: 11px;
+    .preset-clear-btn:hover {
+      background: var(--app-primary);
+      color: var(--app-on-primary);
     }
 
     .active-chip {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      height: 26px;
-      padding: 0 6px 0 9px;
+      height: 24px;
+      padding: 0 6px 0 8px;
       border-radius: var(--radius-full);
-      background: var(--app-surface-container);
+      background: var(--app-surface);
       border: 1px solid var(--app-outline-variant);
-      color: var(--app-text);
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       line-height: 1;
       white-space: nowrap;
-      transition: all var(--transition-fast);
-
-      &:hover {
-        border-color: var(--app-outline);
-        background: var(--app-surface);
-      }
-    }
-
-    .chip-field-name {
-      font-weight: 600;
-      color: var(--app-text);
-    }
-
-    .chip-op-text {
-      color: var(--app-text-muted);
-      font-weight: 400;
-    }
-
-    .chip-value-text {
-      font-weight: 500;
-      color: var(--app-primary);
-      max-width: 120px;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      flex-shrink: 0;
     }
 
     .chip-delete-btn {
@@ -649,83 +604,10 @@ export interface ActiveFilterChip {
       padding: 0;
       font-size: 9px;
       margin-left: 2px;
-      transition: all var(--transition-fast);
-
-      &:hover {
-        background: var(--app-error-container);
-        color: var(--app-error);
-      }
     }
-
-    .clear-all-text-btn {
-      background: transparent;
-      border: none;
-      color: var(--app-text-muted);
-      font-size: 0.72rem;
-      font-weight: 500;
-      cursor: pointer;
-      padding: 2px 6px;
-      border-radius: var(--radius-sm);
-      margin-left: 2px;
-      transition: all var(--transition-fast);
-
-      &:hover {
-        color: var(--app-error);
-        text-decoration: underline;
-      }
-    }
-
-    /* ---- Mobile Responsiveness ---- */
-    @media (max-width: 767px) {
-      .toolbar-main {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-      }
-
-      .search-box {
-        flex: 1 1 auto;
-        width: 100%;
-      }
-
-      .tools-group {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
-        width: 100%;
-      }
-
-      .tool-btn {
-        flex: 1;
-        justify-content: center;
-        min-width: 80px;
-      }
-
-      .sort-btn {
-        flex: 1;
-        min-width: 80px;
-      }
-
-      .saved-presets-container {
-        flex: 1 1 100%;
-        overflow-x: auto;
-      }
-
-      .active-chips-bar {
-        overflow-x: auto;
-        padding: 2px 0 4px;
-      }
-
-      .chips-scroll-wrap {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-        &::-webkit-scrollbar {
-          display: none;
-        }
-      }
+    .chip-delete-btn:hover {
+      background: var(--app-error-container);
+      color: var(--app-on-error-container);
     }
   `,
 })
@@ -748,11 +630,6 @@ export class RecordToolbar {
     if (!id) return null;
     return this.savedFilters().find((f) => f.id === id)?.name ?? null;
   });
-
-  /** How many preset pills to show inline before "overflow" dropdown. */
-  protected readonly inlinePresetCount = computed(() =>
-    this.compact() ? 1 : 3,
-  );
 
   /** Human-readable active filter chips */
   protected readonly activeFilterChips = computed<ActiveFilterChip[]>(() => {

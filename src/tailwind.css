@@ -1,1 +1,28 @@
 @import 'tailwindcss';
+
+@theme inline {
+  --color-surface: var(--app-surface);
+  --color-surface-container: var(--app-surface-container);
+  --color-surface-container-low: var(--app-surface-container-low);
+  --color-surface-container-high: var(--app-surface-container-high);
+  --color-outline: var(--app-outline);
+  --color-outline-variant: var(--app-outline-variant);
+  --color-text: var(--app-text);
+  --color-text-secondary: var(--app-text-secondary);
+  --color-text-muted: var(--app-text-muted);
+  --color-primary: var(--app-primary);
+  --color-primary-hover: var(--app-primary-hover);
+  --color-primary-active: var(--app-primary-active);
+  --color-on-primary: var(--app-on-primary);
+  --color-primary-container: var(--app-primary-container);
+  --color-on-primary-container: var(--app-on-primary-container);
+  --color-error: var(--app-error);
+  --color-error-container: var(--app-error-container);
+  --color-on-error-container: var(--app-on-error-container);
+  --color-success: var(--app-success);
+  --color-success-container: var(--app-success-container);
+  --color-on-success-container: var(--app-on-success-container);
+  --color-warning: var(--app-warning);
+  --color-warning-container: var(--app-warning-container);
+  --color-on-warning-container: var(--app-on-warning-container);
+}

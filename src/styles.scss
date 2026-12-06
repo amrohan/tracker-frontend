@@ -219,9 +219,22 @@ body {
 }
 
 html {
+  font-size: 14px;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+}
+
+@media (max-width: 767px) {
+  html {
+    font-size: 15px;
+  }
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 body {
@@ -680,20 +693,46 @@ a {
   }
 }
 
+.ant-modal {
+  max-width: calc(100vw - 24px) !important;
+  margin: 12px auto !important;
+}
+
 .ant-modal-content {
   border-radius: var(--radius-xl) !important;
   background: var(--app-surface) !important;
   border: 1px solid var(--app-outline) !important;
   box-shadow: var(--app-shadow-xl) !important;
   overflow: hidden;
-  padding: 24px !important;
+  padding: 16px !important;
+
+  @media (min-width: 640px) {
+    padding: 20px !important;
+  }
+}
+
+.ant-modal-close {
+  top: 12px !important;
+  inset-inline-end: 12px !important;
 }
 
 .ant-modal-header {
   background: transparent !important;
   border-bottom: 1px solid var(--app-outline-variant) !important;
-  padding-bottom: 16px !important;
-  margin-bottom: 16px !important;
+  padding: 0 32px 12px 0 !important;
+  margin-bottom: 12px !important;
+}
+
+.ant-modal-body {
+  padding: 0 !important;
+  max-height: calc(100dvh - 170px);
+  overflow-y: auto;
+}
+
+.ant-modal-footer {
+  padding: 12px 0 0 0 !important;
+  margin-top: 12px !important;
+  border-top: 1px solid var(--app-outline-variant) !important;
 }
 
 .ant-modal-title {

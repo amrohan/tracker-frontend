@@ -55,445 +55,428 @@ interface ColumnMap {
     NzSpinModule,
   ],
   template: `
-    <div class="page-narrow wide">
-      <a
-        nz-button
-        nzType="text"
-        class="back"
-        [routerLink]="['/collections', id()]"
-      >
-        <nz-icon nzType="arrow-left" />
-        {{ ctx.detail.value()?.name ?? "Back" }}
-      </a>
-
-      <h1>Import records</h1>
-
-      <ol class="steps" aria-label="Import steps">
-        @for (s of stepList; track s.key) {
-          <li
-            [class.on]="step() === s.key"
-            [attr.aria-current]="step() === s.key ? 'step' : null"
+    <div class="flex-1 min-h-0 flex flex-col">
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 lg:px-6 pt-3 pb-6">
+          <a
+            nz-button
+            nzType="text"
+            class="back"
+            [routerLink]="['/collections', id()]"
           >
-            {{ s.label }}
-          </li>
-        }
-      </ol>
+            <nz-icon nzType="arrow-left" />
+            {{ ctx.detail.value()?.name ?? "Back" }}
+          </a>
 
-      @if (busy()) {
-        <div class="loading-state">
-          <nz-spin nzSimple />
-        </div>
-      }
+          <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+            <h1 class="m-0 text-xl md:text-2xl font-bold tracking-tight text-text">
+              Import records
+            </h1>
 
-      @if (ctx.detail.hasValue()) {
-        @if (step() === "file") {
-          <div class="surface-card">
-            <p>
-              Choose a
-              <strong>.csv</strong>, <strong>.tsv</strong>,
-              <strong>.txt</strong>
-              or
-              <strong>.xlsx</strong>
-              file. The first row must contain column names. Up to
-              {{ maxRows }} rows per import.
-            </p>
-
-            <div class="flex items-center gap-4">
-              <label class="upload">
-                <nz-icon nzType="upload" />
-                <span>Choose file</span>
-                <input
-                  type="file"
-                  accept=".csv,.tsv,.txt,.xlsx"
-                  hidden
-                  (change)="onFile($event)"
-                />
-              </label>
-
-              <div>
-                <!-- <label class="field-label">CSV encoding</label> -->
-                <nz-select
-                  [ngModel]="encoding()"
-                  (ngModelChange)="setEncoding($event)"
-                  class="enc"
-                >
-                  <nz-option nzValue="UTF-8" nzLabel="UTF-8" />
-                  <nz-option
-                    nzValue="windows-1252"
-                    nzLabel="Windows-1252 (older Excel)"
-                  />
-                </nz-select>
-              </div>
-            </div>
-
-            @if (showSheetSelector()) {
-              <div class="sheet-selector">
-                <label class="field-label">Worksheet</label>
-                <nz-select
-                  [ngModel]="selectedSheet()"
-                  (ngModelChange)="selectSheet($event)"
-                  class="sheet-select"
-                >
-                  @for (s of workbook()?.sheets ?? []; track s.name) {
-                    <nz-option [nzValue]="s.name" [nzLabel]="s.name" />
-                  }
-                </nz-select>
-              </div>
-            }
-
-            @if (parseError(); as msg) {
-              <p class="field-error" role="alert">
-                {{ msg }}
-              </p>
-            }
-
-            @if (canSelectSheet()) {
-              <div class="row actions">
-                <span class="muted">
-                  {{ workbook()?.sheets?.length }}
-                  worksheets found.
-                </span>
-
-                <span class="spacer"></span>
-
-                <button
-                  nz-button
-                  nzType="primary"
-                  [disabled]="busy()"
-                  (click)="continueWithSelectedSheet()"
-                >
-                  Continue
-                </button>
-              </div>
-            }
+            <!-- Mobile Step Indicator -->
+            <span
+              class="sm:hidden inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-primary-container text-on-primary-container tabular-nums"
+              aria-live="polite"
+            >
+              Step {{ stepIndex() }} of 4 · {{ currentStepTitle() }}
+            </span>
           </div>
-        }
 
-        <!-- ===================================================== -->
-        <!-- 2. MAP                                                -->
-        <!-- ===================================================== -->
-
-        @if (step() === "map") {
-          <p class="muted">
-            {{ fileName() }}
-
-            @if (sheet()?.name) {
-              · {{ sheet()?.name }}
+          <!-- Desktop Compact Horizontal Stepper -->
+          <ol class="steps hidden! sm:flex!" aria-label="Import steps">
+            @for (s of stepList; track s.key) {
+              <li
+                [class.on]="step() === s.key"
+                [attr.aria-current]="step() === s.key ? 'step' : null"
+              >
+                {{ s.label }}
+              </li>
             }
+          </ol>
 
-            · {{ sheet()?.rows?.length }} rows. Match each column to a field, or
-            skip it.
-          </p>
+          @if (busy()) {
+            <div class="loading-state">
+              <nz-spin nzSimple />
+            </div>
+          }
 
-          <div class="surface-card scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Column in file</th>
-                  <th>Example values</th>
-                  <th>Import into</th>
-                  <th>Format</th>
-                </tr>
-              </thead>
+          @if (ctx.detail.hasValue()) {
+            @if (step() === "file") {
+              <div class="surface-card">
+                <p>
+                  Choose a
+                  <strong>.csv</strong>, <strong>.tsv</strong>,
+                  <strong>.txt</strong>
+                  or
+                  <strong>.xlsx</strong>
+                  file. The first row must contain column names. Up to
+                  {{ maxRows }} rows per import.
+                </p>
 
-              <tbody>
-                @for (c of columns(); track c.index; let i = $index) {
-                  <tr>
-                    <td>
-                      <strong>
-                        {{ c.header }}
-                      </strong>
-                    </td>
+                <div class="flex items-center gap-4 flex-wrap">
+                  <label class="upload">
+                    <nz-icon nzType="upload" />
+                    <span>Choose file</span>
+                    <input
+                      type="file"
+                      accept=".csv,.tsv,.txt,.xlsx"
+                      hidden
+                      (change)="onFile($event)"
+                    />
+                  </label>
 
-                    <td class="muted samples">
-                      {{ c.samples.join(" · ") }}
-                    </td>
+                  <div>
+                    <nz-select
+                      [ngModel]="encoding()"
+                      (ngModelChange)="setEncoding($event)"
+                      class="enc"
+                    >
+                      <nz-option nzValue="UTF-8" nzLabel="UTF-8" />
+                      <nz-option
+                        nzValue="windows-1252"
+                        nzLabel="Windows-1252 (older Excel)"
+                      />
+                    </nz-select>
+                  </div>
+                </div>
 
-                    <td>
-                      <nz-select
-                        [ngModel]="c.fieldId"
-                        (ngModelChange)="
-                          patch(i, {
-                            fieldId: $event,
-                          })
-                        "
-                        class="sel"
-                        nzPlaceHolder="— Skip this column —"
-                      >
-                        <nz-option
-                          [nzValue]="null"
-                          nzLabel="— Skip this column —"
-                        />
-
-                        @for (f of ctx.fields(); track f.id) {
-                          <nz-option
-                            [nzValue]="f.id"
-                            [nzLabel]="f.name"
-                            [nzDisabled]="usedElsewhere(f.id, i)"
-                          />
-                        }
-                      </nz-select>
-                    </td>
-
-                    <td>
-                      @if (isDateLike(c)) {
-                        <nz-select
-                          [ngModel]="c.dateOrder"
-                          (ngModelChange)="
-                            patch(i, {
-                              dateOrder: $event,
-                            })
-                          "
-                          class="fmt"
-                        >
-                          <nz-option
-                            nzValue="dmy"
-                            nzLabel="Day / Month / Year"
-                          />
-                          <nz-option
-                            nzValue="mdy"
-                            nzLabel="Month / Day / Year"
-                          />
-                          <nz-option
-                            nzValue="ymd"
-                            nzLabel="Year / Month / Day"
-                          />
-                        </nz-select>
+                @if (showSheetSelector()) {
+                  <div class="sheet-selector">
+                    <label class="field-label">Worksheet</label>
+                    <nz-select
+                      [ngModel]="selectedSheet()"
+                      (ngModelChange)="selectSheet($event)"
+                      class="sheet-select"
+                    >
+                      @for (s of workbook()?.sheets ?? []; track s.name) {
+                        <nz-option [nzValue]="s.name" [nzLabel]="s.name" />
                       }
-
-                      @if (isNumeric(c)) {
-                        <label
-                          nz-checkbox
-                          [ngModel]="c.decimalComma"
-                          (ngModelChange)="
-                            patch(i, {
-                              decimalComma: $event,
-                            })
-                          "
-                        >
-                          Comma is decimal mark (1.234,56)
-                        </label>
-                      }
-                    </td>
-                  </tr>
+                    </nz-select>
+                  </div>
                 }
-              </tbody>
-            </table>
-          </div>
 
-          @if (missingRequired().length) {
-            <p class="field-error" role="alert">
-              Required fields not mapped yet:
-              {{ names(missingRequired()) }}.
-            </p>
-          }
+                @if (parseError(); as msg) {
+                  <p class="field-error" role="alert">
+                    {{ msg }}
+                  </p>
+                }
 
-          <div class="row actions">
-            <button nz-button nzType="default" (click)="backToFile()">
-              <nz-icon nzType="arrow-left" />
-              Choose another file
-            </button>
-
-            <span class="spacer"></span>
-
-            <button
-              nz-button
-              nzType="primary"
-              [disabled]="!canContinue()"
-              (click)="toReview()"
-            >
-              Check my data
-            </button>
-          </div>
-        }
-
-        <!-- ===================================================== -->
-        <!-- 3. REVIEW                                             -->
-        <!-- ===================================================== -->
-
-        @if (step() === "review") {
-          @if (result(); as r) {
-            <div class="tiles">
-              <div class="tile ok">
-                <span class="n">
-                  {{ r.valid }}
-                </span>
-                ready to import
-              </div>
-
-              <div class="tile" [class.bad]="r.errorCount > 0">
-                <span class="n">
-                  {{ r.errorCount }}
-                </span>
-                problems
-              </div>
-
-              <div class="tile">
-                <span class="n">
-                  {{ r.total }}
-                </span>
-                rows in file
-              </div>
-            </div>
-          }
-
-          <div class="surface-card options">
-            <label
-              nz-checkbox
-              [ngModel]="skipInvalid()"
-              (ngModelChange)="setSkip($event)"
-            >
-              Skip rows with problems and import the rest
-            </label>
-
-            @if (hasReference()) {
-              <div class="policy-group">
-                <label class="field-label">Person / reference not found</label>
-                <nz-select
-                  [ngModel]="missingReference()"
-                  (ngModelChange)="setPolicy('ref', $event)"
-                  class="sel"
-                >
-                  <nz-option nzValue="error" nzLabel="Report a problem" />
-                  <nz-option nzValue="skip" nzLabel="Leave that value empty" />
-                  <nz-option
-                    nzValue="create"
-                    nzLabel="Create the missing record"
-                  />
-                </nz-select>
+                @if (canSelectSheet()) {
+                  <p class="muted mt-3 mb-0">
+                    {{ workbook()?.sheets?.length }}
+                    worksheets found.
+                  </p>
+                }
               </div>
             }
 
-            @if (hasChoice()) {
-              <div class="policy-group">
-                <label class="field-label">Unknown select option</label>
-                <nz-select
-                  [ngModel]="missingOption()"
-                  (ngModelChange)="setPolicy('opt', $event)"
-                  class="sel"
-                >
-                  <nz-option nzValue="error" nzLabel="Report a problem" />
-                  <nz-option nzValue="skip" nzLabel="Leave that value empty" />
-                  <nz-option
-                    nzValue="create"
-                    nzLabel="Add it to the field's options"
-                  />
-                </nz-select>
-              </div>
-            }
-          </div>
+            <!-- 2. MAP -->
+            @if (step() === "map") {
+              <p class="muted">
+                {{ fileName() }}
+                @if (sheet()?.name) {
+                  · {{ sheet()?.name }}
+                }
+                · {{ sheet()?.rows?.length }} rows. Match each column to a field,
+                or skip it.
+              </p>
 
-          @if (result(); as r) {
-            @if (r.errors.length) {
-              <div class="surface-card scroll errors">
+              <div class="surface-card scroll">
                 <table>
                   <thead>
                     <tr>
-                      <th>Row</th>
-                      <th>Field</th>
-                      <th>Problem</th>
+                      <th>Column in file</th>
+                      <th>Example values</th>
+                      <th>Import into</th>
+                      <th>Format</th>
                     </tr>
                   </thead>
 
                   <tbody>
-                    @for (e of r.errors; track $index) {
+                    @for (c of columns(); track c.index; let i = $index) {
                       <tr>
-                        <td>{{ e.row + 1 }}</td>
-                        <td>{{ e.field }}</td>
-                        <td>{{ e.message }}</td>
+                        <td>
+                          <strong>{{ c.header }}</strong>
+                        </td>
+
+                        <td class="muted samples">
+                          {{ c.samples.join(" · ") }}
+                        </td>
+
+                        <td>
+                          <nz-select
+                            [ngModel]="c.fieldId"
+                            (ngModelChange)="patch(i, { fieldId: $event })"
+                            class="sel"
+                            nzPlaceHolder="— Skip this column —"
+                          >
+                            <nz-option
+                              [nzValue]="null"
+                              nzLabel="— Skip this column —"
+                            />
+
+                            @for (f of ctx.fields(); track f.id) {
+                              <nz-option
+                                [nzValue]="f.id"
+                                [nzLabel]="f.name"
+                                [nzDisabled]="usedElsewhere(f.id, i)"
+                              />
+                            }
+                          </nz-select>
+                        </td>
+
+                        <td>
+                          @if (isDateLike(c)) {
+                            <nz-select
+                              [ngModel]="c.dateOrder"
+                              (ngModelChange)="patch(i, { dateOrder: $event })"
+                              class="fmt"
+                            >
+                              <nz-option
+                                nzValue="dmy"
+                                nzLabel="Day / Month / Year"
+                              />
+                              <nz-option
+                                nzValue="mdy"
+                                nzLabel="Month / Day / Year"
+                              />
+                              <nz-option
+                                nzValue="ymd"
+                                nzLabel="Year / Month / Day"
+                              />
+                            </nz-select>
+                          }
+
+                          @if (isNumeric(c)) {
+                            <label
+                              nz-checkbox
+                              [ngModel]="c.decimalComma"
+                              (ngModelChange)="patch(i, { decimalComma: $event })"
+                            >
+                              Comma is decimal mark (1.234,56)
+                            </label>
+                          }
+                        </td>
                       </tr>
                     }
                   </tbody>
                 </table>
               </div>
 
-              <p class="muted">
-                Row numbers match the row in your file (row 1 is the header).
+              @if (missingRequired().length) {
+                <p class="field-error" role="alert">
+                  Required fields not mapped yet:
+                  {{ names(missingRequired()) }}.
+                </p>
+              }
+            }
 
-                @if (r.errorCount > r.errors.length) {
-                  Showing the first
-                  {{ r.errors.length }}
-                  of
-                  {{ r.errorCount }}.
+            <!-- 3. REVIEW -->
+            @if (step() === "review") {
+              @if (result(); as r) {
+                <div class="tiles">
+                  <div class="tile ok">
+                    <span class="n tabular-nums">{{ r.valid }}</span>
+                    ready to import
+                  </div>
+
+                  <div class="tile" [class.bad]="r.errorCount > 0">
+                    <span class="n tabular-nums">{{ r.errorCount }}</span>
+                    problems
+                  </div>
+
+                  <div class="tile">
+                    <span class="n tabular-nums">{{ r.total }}</span>
+                    rows in file
+                  </div>
+                </div>
+              }
+
+              <div class="surface-card options">
+                <label
+                  nz-checkbox
+                  [ngModel]="skipInvalid()"
+                  (ngModelChange)="setSkip($event)"
+                >
+                  Skip rows with problems and import the rest
+                </label>
+
+                @if (hasReference()) {
+                  <div class="policy-group">
+                    <label class="field-label">Person / reference not found</label>
+                    <nz-select
+                      [ngModel]="missingReference()"
+                      (ngModelChange)="setPolicy('ref', $event)"
+                      class="sel"
+                    >
+                      <nz-option nzValue="error" nzLabel="Report a problem" />
+                      <nz-option nzValue="skip" nzLabel="Leave that value empty" />
+                      <nz-option
+                        nzValue="create"
+                        nzLabel="Create the missing record"
+                      />
+                    </nz-select>
+                  </div>
                 }
 
-                <button nz-button nzType="text" (click)="downloadErrors(r)">
-                  <nz-icon nzType="download" />
-                  Download problem list
-                </button>
-              </p>
+                @if (hasChoice()) {
+                  <div class="policy-group">
+                    <label class="field-label">Unknown select option</label>
+                    <nz-select
+                      [ngModel]="missingOption()"
+                      (ngModelChange)="setPolicy('opt', $event)"
+                      class="sel"
+                    >
+                      <nz-option nzValue="error" nzLabel="Report a problem" />
+                      <nz-option nzValue="skip" nzLabel="Leave that value empty" />
+                      <nz-option
+                        nzValue="create"
+                        nzLabel="Add it to the field's options"
+                      />
+                    </nz-select>
+                  </div>
+                }
+              </div>
+
+              @if (result(); as r) {
+                @if (r.errors.length) {
+                  <div class="surface-card scroll errors">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Row</th>
+                          <th>Field</th>
+                          <th>Problem</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        @for (e of r.errors; track $index) {
+                          <tr>
+                            <td class="tabular-nums">{{ e.row + 1 }}</td>
+                            <td>{{ e.field }}</td>
+                            <td>{{ e.message }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <p class="muted">
+                    Row numbers match the row in your file (row 1 is the header).
+                    @if (r.errorCount > r.errors.length) {
+                      Showing the first {{ r.errors.length }} of {{ r.errorCount }}.
+                    }
+                    <button nz-button nzType="text" (click)="downloadErrors(r)">
+                      <nz-icon nzType="download" />
+                      Download problem list
+                    </button>
+                  </p>
+                }
+
+                @if (r.errorCount > 0 && !skipInvalid()) {
+                  <p class="field-error" role="alert">
+                    Fix the file, or tick “Skip rows with problems”, to import.
+                  </p>
+                }
+              }
             }
 
-            @if (r.errorCount > 0 && !skipInvalid()) {
-              <p class="field-error" role="alert">
-                Fix the file, or tick “Skip rows with problems”, to import.
-              </p>
+            <!-- 4. DONE -->
+            @if (step() === "done") {
+              <div class="empty-state">
+                <nz-icon nzType="check-circle" class="done-icon" />
+
+                <h3>
+                  Imported
+                  {{ result()?.imported }}
+                  records
+                </h3>
+
+                @if (result()?.errorCount) {
+                  <p>{{ result()?.errorCount }} rows were skipped.</p>
+                }
+
+                <div class="row done-actions">
+                  <a
+                    nz-button
+                    nzType="primary"
+                    [routerLink]="['/collections', id()]"
+                  >
+                    View records
+                  </a>
+
+                  <button nz-button nzType="default" (click)="reset()">
+                    Import another file
+                  </button>
+                </div>
+              </div>
             }
           }
+        </div>
+      </div>
 
-          <div class="row actions">
-            <button nz-button nzType="default" (click)="step.set('map')">
-              <nz-icon nzType="arrow-left" />
-              Back to mapping
-            </button>
-
-            <span class="spacer"></span>
-
-            <button
-              nz-button
-              nzType="primary"
-              [disabled]="!canImport() || busy()"
-              (click)="runImport()"
-            >
-              Import
-              {{ result()?.valid ?? 0 }}
-              records
-            </button>
-          </div>
-        }
-
-        <!-- ===================================================== -->
-        <!-- 4. DONE                                               -->
-        <!-- ===================================================== -->
-
-        @if (step() === "done") {
-          <div class="empty-state">
-            <nz-icon nzType="check-circle" class="done-icon" />
-
-            <h3>
-              Imported
-              {{ result()?.imported }}
-              records
-            </h3>
-
-            @if (result()?.errorCount) {
-              <p>
-                {{ result()?.errorCount }}
-                rows were skipped.
-              </p>
-            }
-
-            <div class="row done-actions">
-              <a
+      <!-- Sticky Bottom Action Bar -->
+      @if (
+        ctx.detail.hasValue() &&
+        ((step() === "file" && canSelectSheet()) ||
+          step() === "map" ||
+          step() === "review")
+      ) {
+        <footer
+          class="shrink-0 bg-surface border-t border-outline-variant px-3 sm:px-4 lg:px-6 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]"
+        >
+          <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+            @if (step() === "file") {
+              <span class="text-xs sm:text-sm text-text-muted">
+                Worksheet selected
+              </span>
+              <button
                 nz-button
                 nzType="primary"
-                [routerLink]="['/collections', id()]"
+                [disabled]="busy()"
+                (click)="continueWithSelectedSheet()"
               >
-                View records
-              </a>
-
-              <button nz-button nzType="default" (click)="reset()">
-                Import another file
+                Next
               </button>
-            </div>
+            } @else if (step() === "map") {
+              <button nz-button nzType="default" (click)="backToFile()">
+                <nz-icon nzType="arrow-left" />
+                Back
+              </button>
+              <button
+                nz-button
+                nzType="primary"
+                [disabled]="!canContinue()"
+                (click)="toReview()"
+              >
+                Next
+              </button>
+            } @else if (step() === "review") {
+              <button nz-button nzType="default" (click)="step.set('map')">
+                <nz-icon nzType="arrow-left" />
+                Back
+              </button>
+              <button
+                nz-button
+                nzType="primary"
+                [disabled]="!canImport() || busy()"
+                (click)="runImport()"
+              >
+                Import {{ result()?.valid ?? 0 }} records
+              </button>
+            }
           </div>
-        }
+        </footer>
       }
     </div>
   `,
   styles: `
-    .wide {
-      max-width: 1000px;
+    :host {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0%;
+      min-height: 0;
     }
 
     .back {
@@ -729,6 +712,12 @@ export class ImportPage {
   ];
 
   protected readonly step = signal<Step>("file");
+  protected readonly stepIndex = computed(
+    () => this.stepList.findIndex((s) => s.key === this.step()) + 1,
+  );
+  protected readonly currentStepTitle = computed(
+    () => this.stepList.find((s) => s.key === this.step())?.label.replace(/^\d+\s*·\s*/, "") ?? "",
+  );
   protected readonly busy = signal(false);
   protected readonly encoding = signal("UTF-8");
   protected readonly fileName = signal("");

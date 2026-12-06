@@ -132,17 +132,17 @@ function buildPalette(primary: string, dark: boolean): Palette {
   imports: [NzButtonModule, NzIconModule, NzInputModule, NzTabsModule],
   template: `
     <!-- Header -->
-    <div class="flex items-center gap-2.5 mb-3 pr-8">
+    <div class="flex items-center gap-2.5 mb-2.5 pr-8">
       <div
-        class="w-8 h-8 rounded-lg bg-(--app-primary-container) text-(--app-primary) flex items-center justify-center text-base flex-none"
+        class="w-8 h-8 rounded-lg bg-primary-container text-primary flex items-center justify-center text-base flex-none"
       >
         <nz-icon nzType="share-alt" />
       </div>
       <div class="min-w-0">
-        <h3 class="text-base font-bold text-(--app-text) leading-tight m-0">
+        <h3 class="text-[15px] sm:text-base font-bold text-text leading-tight m-0 truncate">
           Share {{ kindLabel }}
         </h3>
-        <p class="text-xs text-(--app-text-muted) m-0">
+        <p class="text-xs text-text-muted m-0 truncate">
           Export as text, image, PDF, or link
         </p>
       </div>
@@ -152,6 +152,7 @@ function buildPalette(primary: string, dark: boolean): Palette {
       [nzSelectedIndex]="tabIndex()"
       (nzSelectedIndexChange)="tabIndex.set($event)"
       nzSize="small"
+      [nzTabBarStyle]="{ 'margin-bottom': '10px' }"
     >
       <!-- TEXT -->
       <nz-tab [nzTitle]="textTitle">
@@ -159,7 +160,7 @@ function buildPalette(primary: string, dark: boolean): Palette {
           <nz-icon nzType="file-text" /> Text
         </ng-template>
 
-        <div class="flex flex-col gap-2.5 pt-2">
+        <div class="flex flex-col gap-2 pt-0.5">
           <div class="flex items-center justify-between">
             <span
               class="text-xs font-semibold text-(--app-text-muted) uppercase tracking-wider"
@@ -179,7 +180,7 @@ function buildPalette(primary: string, dark: boolean): Palette {
           </div>
 
           <div
-            class="p-4 rounded-xl border border-(--app-outline-variant) bg-(--app-surface-container) text-(--app-text) text-[13px] whitespace-pre-wrap leading-relaxed select-all max-h-64 overflow-y-auto"
+            class="p-3 sm:p-3.5 rounded-xl border border-outline-variant bg-surface-container text-text text-[13px] whitespace-pre-wrap leading-relaxed select-all max-h-60 overflow-y-auto"
           >
             {{ formattedText() }}
           </div>
@@ -192,7 +193,7 @@ function buildPalette(primary: string, dark: boolean): Palette {
           <nz-icon nzType="file-image" /> Image
         </ng-template>
 
-        <div class="flex flex-col gap-2.5 pt-2">
+        <div class="flex flex-col gap-2 pt-0.5">
           <div class="flex items-center justify-between">
             <span
               class="text-xs font-semibold text-(--app-text-muted) uppercase tracking-wider"
@@ -234,7 +235,7 @@ function buildPalette(primary: string, dark: boolean): Palette {
       <nz-tab [nzTitle]="pdfTitle">
         <ng-template #pdfTitle> <nz-icon nzType="file-pdf" /> PDF </ng-template>
 
-        <div class="flex flex-col gap-2.5 pt-2">
+        <div class="flex flex-col gap-2 pt-0.5">
           <div class="flex items-center justify-between">
             <span
               class="text-xs font-semibold text-(--app-text-muted) uppercase tracking-wider"
@@ -327,7 +328,7 @@ function buildPalette(primary: string, dark: boolean): Palette {
       <nz-tab [nzTitle]="linkTitle">
         <ng-template #linkTitle> <nz-icon nzType="link" /> Link </ng-template>
 
-        <div class="flex flex-col gap-2.5 pt-2">
+        <div class="flex flex-col gap-2 pt-0.5">
           <span
             class="text-xs font-semibold text-(--app-text-muted) uppercase tracking-wider"
           >
@@ -352,7 +353,7 @@ function buildPalette(primary: string, dark: boolean): Palette {
 
     <!-- Footer -->
     <div
-      class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-(--app-outline-variant)"
+      class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-outline-variant"
     >
       <button nz-button nzType="default" (click)="close()">Close</button>
 

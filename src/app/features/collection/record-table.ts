@@ -26,7 +26,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
   imports: [FieldValue, RecordActionMenu, NzIconModule],
   template: `
     <div
-      class="table-container surface-card"
+      class="table-container"
       [class.loading-table]="loading()"
       [class.resizing-active]="activeResizingCol() !== null"
     >
@@ -41,8 +41,9 @@ import { LocalStorageService } from "../../core/local-storage.service";
                   [style.width.px]="colWidth(f.id)"
                   [style.min-width.px]="colWidth(f.id) || 120"
                   [class.sticky-col]="first"
+                  [class.num-col]="isNumeric(f)"
                 >
-                  <div class="header-cell-content">
+                  <div class="header-cell-content" [class.num-header]="isNumeric(f)">
                     @if (catalog.sortable(f.type)) {
                       <button
                         type="button"
@@ -71,20 +72,23 @@ import { LocalStorageService } from "../../core/local-storage.service";
           </thead>
           <tbody>
             @for (r of items(); track r.id) {
-              <tr class="record-row" (click)="open.emit(r)">
+              <tr
+                class="record-row"
+                [class.selected]="selectedRecordId() === r.id"
+                tabindex="0"
+                (click)="open.emit(r)"
+                (keydown.enter)="open.emit(r)"
+                (keydown.space)="$event.preventDefault(); open.emit(r)"
+              >
                 @for (f of columns(); track f.id; let first = $first) {
                   <td
                     [style.width.px]="colWidth(f.id)"
                     [style.min-width.px]="colWidth(f.id) || 120"
                     [class.sticky-col]="first"
+                    [class.num-col]="isNumeric(f)"
                   >
                     @if (first) {
-                      <span
-                        class="first"
-                        role="button"
-                        tabindex="0"
-                        (click)="$event.stopPropagation(); open.emit(r)"
-                      >
+                      <span class="first">
                         <app-field-value
                           [field]="f"
                           [value]="r.values[f.key]"
@@ -103,6 +107,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
                 <td
                   class="actions-col sticky-end"
                   (click)="$event.stopPropagation()"
+                  (keydown.enter)="$event.stopPropagation()"
                 >
                   <app-record-action-menu
                     [collectionId]="collectionId()"
@@ -127,6 +132,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
                     [style.min-width.px]="colWidth(f.id) || 120"
                     class="footer-cell"
                     [class.sticky-col]="first"
+                    [class.num-col]="isNumeric(f)"
                   >
                     @if (metricOf(f.id); as m) {
                       <span class="agg">
@@ -151,29 +157,43 @@ import { LocalStorageService } from "../../core/local-storage.service";
     </div>
   `,
   styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0%;
+      min-height: 0;
+    }
+
     .table-container {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
       padding: 0;
-      border-radius: var(--radius-xl);
+      border-radius: var(--radius-lg);
       overflow: hidden;
-      border: 1px solid var(--app-outline);
+      border: 1px solid var(--app-outline-variant);
       background: var(--app-surface);
-      box-shadow: var(--app-shadow-xs);
-      transition: opacity 0.18s ease;
+      transition: opacity 0.16s ease;
     }
+
     .table-container.loading-table {
-      opacity: 0.6;
-      pointer-events: none;
+      opacity: 0.65;
     }
+
     .table-container.resizing-active {
       user-select: none;
       cursor: col-resize;
     }
+
     .table-scroll {
-      max-height: calc(100vh - 280px);
-      min-height: 220px;
+      flex: 1 1 0%;
+      min-height: 0;
       overflow: auto;
+      overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
+
     table {
       width: 100%;
       min-width: 680px;
@@ -184,26 +204,40 @@ import { LocalStorageService } from "../../core/local-storage.service";
 
     th,
     td {
-      padding: 10px 14px;
+      padding: 8px 12px;
       vertical-align: middle;
       border-bottom: 1px solid var(--app-outline-variant);
-      font-size: 0.875rem;
+      font-size: 14px;
       box-sizing: border-box;
+    }
+
+    td {
+      height: 44px;
+    }
+
+    :host-context(html[data-theme="compact"]) td {
+      height: 36px;
+      padding: 5px 10px;
     }
 
     th {
       position: sticky;
       top: 0;
       z-index: 10;
-      height: 42px;
+      height: 40px;
       white-space: nowrap;
       background: var(--app-surface-container);
-      color: var(--app-text);
-      font-size: 0.71875rem;
+      color: var(--app-text-secondary);
+      font-size: 12px;
       font-weight: 600;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
       border-bottom: 1px solid var(--app-outline);
+    }
+
+    .num-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
     .header-cell-content {
@@ -212,6 +246,10 @@ import { LocalStorageService } from "../../core/local-storage.service";
       width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .header-cell-content.num-header {
+      justify-content: flex-end;
     }
 
     .resize-handle {
@@ -225,6 +263,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
       z-index: 15;
       touch-action: none;
     }
+
     .resize-handle::after {
       content: "";
       position: absolute;
@@ -236,6 +275,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
       border-radius: 1px;
       transition: all var(--transition-fast);
     }
+
     .resize-handle:hover::after,
     .resize-handle.active::after {
       background: var(--app-primary);
@@ -249,14 +289,16 @@ import { LocalStorageService } from "../../core/local-storage.service";
       left: 0;
       z-index: 5;
     }
+
     td.sticky-col {
       background: var(--app-surface);
-      box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.06);
+      box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.05);
     }
+
     th.sticky-col {
       background: var(--app-surface-container);
       z-index: 20;
-      box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.06);
+      box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.05);
     }
 
     .sticky-end {
@@ -264,19 +306,32 @@ import { LocalStorageService } from "../../core/local-storage.service";
       right: 0;
       z-index: 5;
     }
+
     th.sticky-end,
     th.actions-col {
       z-index: 20;
-      box-shadow: -2px 0 6px -2px rgba(0, 0, 0, 0.06);
+      box-shadow: -2px 0 6px -2px rgba(0, 0, 0, 0.05);
     }
 
     .record-row {
       cursor: pointer;
       transition: background-color var(--transition-fast);
+      outline: none;
     }
-    .record-row:hover > td {
-      background: color-mix(in srgb, var(--app-primary) 5%, var(--app-surface));
+
+    .record-row:hover > td,
+    .record-row:focus-visible > td {
+      background: color-mix(in srgb, var(--app-primary) 6%, var(--app-surface));
     }
+
+    .record-row.selected > td {
+      background: color-mix(in srgb, var(--app-primary) 10%, var(--app-surface));
+    }
+
+    .record-row:focus-visible > td:first-child {
+      box-shadow: inset 3px 0 0 var(--app-primary);
+    }
+
     .record-row:last-child td {
       border-bottom: 0;
     }
@@ -297,18 +352,22 @@ import { LocalStorageService } from "../../core/local-storage.service";
       cursor: pointer;
       transition: background-color var(--transition-fast), color var(--transition-fast);
     }
+
     .sort:hover {
       background: var(--app-surface-container-high);
       color: var(--app-primary);
     }
+
     .sort .arrow {
       opacity: 0.5;
       font-size: 13px;
     }
+
     .sort:hover .arrow,
     th[aria-sort] .arrow {
       opacity: 1;
     }
+
     th[aria-sort] .arrow {
       color: var(--app-primary);
     }
@@ -316,10 +375,10 @@ import { LocalStorageService } from "../../core/local-storage.service";
     .first {
       color: var(--app-primary);
       font-weight: 600;
-      text-decoration: none;
       overflow-wrap: anywhere;
     }
-    .first:hover {
+
+    .record-row:hover .first {
       text-decoration: underline;
     }
 
@@ -331,9 +390,11 @@ import { LocalStorageService } from "../../core/local-storage.service";
       text-align: right;
       box-shadow: -1px 0 0 var(--app-outline-variant);
     }
+
     td.actions-col {
       background: var(--app-surface);
     }
+
     th.actions-col {
       background: var(--app-surface-container);
     }
@@ -353,12 +414,12 @@ import { LocalStorageService } from "../../core/local-storage.service";
       position: sticky;
       bottom: 0;
       z-index: 12;
+      height: 40px;
       background: var(--app-surface-container);
-      border-top: 2px solid var(--app-outline);
+      border-top: 1px solid var(--app-outline);
       border-bottom: 0;
       font-weight: 600;
-      padding: 8px 14px;
-      box-shadow: 0 -3px 8px -2px rgba(0, 0, 0, 0.08);
+      padding: 6px 12px;
     }
 
     .footer-cell.sticky-col {
@@ -367,7 +428,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
       bottom: 0;
       z-index: 22;
       background: var(--app-surface-container);
-      box-shadow: 2px -3px 8px -2px rgba(0, 0, 0, 0.1);
+      box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.06);
     }
 
     .footer-cell.actions-col,
@@ -377,33 +438,37 @@ import { LocalStorageService } from "../../core/local-storage.service";
       bottom: 0;
       z-index: 22;
       background: var(--app-surface-container);
-      box-shadow: -2px -3px 8px -2px rgba(0, 0, 0, 0.1);
+      box-shadow: -2px 0 6px -2px rgba(0, 0, 0, 0.06);
     }
 
     .agg {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 8px;
+      padding: 2px 8px;
       border-radius: var(--radius-sm);
       background: var(--app-surface-container-high);
       white-space: nowrap;
     }
+
     .agg-summary {
       background: var(--app-surface-container-high);
       border: 1px solid var(--app-outline-variant);
     }
+
     .agg-summary .agg-label {
       color: var(--app-primary);
       font-weight: 700;
     }
+
     .agg-label {
       color: var(--app-text-muted);
-      font-size: 0.6875rem;
+      font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
+
     .agg-value {
       font-weight: 600;
       font-variant-numeric: tabular-nums;
@@ -435,6 +500,7 @@ export class RecordTable {
   readonly sortAscending = input(false);
   readonly loading = input(false);
   readonly canEdit = input(true);
+  readonly selectedRecordId = input<string | null>(null);
 
   readonly toggleSort = output<Field>();
   readonly open = output<TrackerRecord>();
@@ -454,61 +520,72 @@ export class RecordTable {
     effect(() => {
       const key = this.storageKey();
       const saved = this.storage.getItem<Record<string, number>>(key);
-      if (saved && typeof saved === "object") {
-        this.columnWidths.set(saved);
-      } else {
-        this.columnWidths.set({});
-      }
+      this.columnWidths.set(saved ?? {});
     });
   }
 
-  protected colWidth(fieldId: string): number | undefined {
-    return this.columnWidths()[fieldId];
+  protected isNumeric(f: Field): boolean {
+    return f.type === "number" || f.type === "currency";
   }
 
-  protected onResizeStart(event: PointerEvent, columnId: string): void {
+  protected colWidth(fieldId: string): number | null {
+    return this.columnWidths()[fieldId] ?? null;
+  }
+
+  protected onResizeStart(event: PointerEvent, fieldId: string): void {
     event.preventDefault();
     event.stopPropagation();
 
-    const handle = event.currentTarget as HTMLElement;
-    const headerCell = handle.closest("th") as HTMLElement | null;
-    if (!headerCell) return;
+    const th = (event.target as HTMLElement).closest("th");
+    if (!th) return;
 
     const startX = event.clientX;
-    const startWidth = headerCell.getBoundingClientRect().width;
-    const minWidth = 80;
+    const startWidth = th.getBoundingClientRect().width;
+    this.activeResizingCol.set(fieldId);
 
-    this.activeResizingCol.set(columnId);
-    handle.setPointerCapture(event.pointerId);
-
-    const onPointerMove = (e: PointerEvent) => {
-      const delta = e.clientX - startX;
-      const newWidth = Math.max(minWidth, Math.round(startWidth + delta));
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const delta = moveEvent.clientX - startX;
+      const newWidth = Math.max(80, Math.min(600, Math.round(startWidth + delta)));
       this.columnWidths.update((prev) => ({
         ...prev,
-        [columnId]: newWidth,
+        [fieldId]: newWidth,
       }));
     };
 
-    const onPointerUp = (e: PointerEvent) => {
-      handle.releasePointerCapture(e.pointerId);
-      handle.removeEventListener("pointermove", onPointerMove);
-      handle.removeEventListener("pointerup", onPointerUp);
-      handle.removeEventListener("pointercancel", onPointerUp);
+    const onPointerUp = () => {
       this.activeResizingCol.set(null);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
       this.storage.setItem(this.storageKey(), this.columnWidths());
     };
 
-    handle.addEventListener("pointermove", onPointerMove);
-    handle.addEventListener("pointerup", onPointerUp);
-    handle.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+  }
+
+  private readonly metricsByField = computed(() => {
+    const map = new Map<string, SummaryMetric>();
+    for (const m of this.metrics()) map.set(m.fieldId, m);
+    return map;
+  });
+
+  protected metricOf(fieldId: string): SummaryMetric | undefined {
+    return this.metricsByField().get(fieldId);
   }
 
   protected format(m: SummaryMetric): string {
     return formatMetric(m);
   }
 
-  protected ariaSort(f: Field): string | null {
+  protected labelOf(r: TrackerRecord): string {
+    const firstKey = this.columns()[0]?.key;
+    const raw = firstKey ? r.values[firstKey] : null;
+    return raw !== null && raw !== undefined && raw !== ""
+      ? String(raw)
+      : "this record";
+  }
+
+  protected ariaSort(f: Field): "ascending" | "descending" | null {
     if (this.sortFieldId() !== f.id) return null;
     return this.sortAscending() ? "ascending" : "descending";
   }
@@ -516,15 +593,5 @@ export class RecordTable {
   protected sortIconType(f: Field): string {
     if (this.sortFieldId() !== f.id) return "swap";
     return this.sortAscending() ? "arrow-up" : "arrow-down";
-  }
-
-  protected metricOf(fieldId: string): SummaryMetric | undefined {
-    return this.metrics().find((m) => m.fieldId === fieldId);
-  }
-
-  protected labelOf(r: TrackerRecord): string {
-    const first = this.columns()[0];
-    const v = first ? r.values[first.key] : null;
-    return typeof v === "string" && v ? v : "this record";
   }
 }

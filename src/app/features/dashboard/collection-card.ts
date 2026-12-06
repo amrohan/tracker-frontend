@@ -1,7 +1,8 @@
-import { Component, input } from "@angular/core";
+import { Component, computed, input } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { NzIconModule } from "ng-zorro-antd/icon";
 
+import { formatDateTime } from "../../core/format";
 import { CollectionSummary } from "../../core/models";
 import { CoverView } from "../../shared/cover-view";
 
@@ -14,61 +15,86 @@ import { CoverView } from "../../shared/cover-view";
       [routerLink]="['/collections', collection().id]"
       [attr.aria-label]="'Open ' + collection().name"
     >
-      <!-- Top Cover Banner -->
-      <div class="card-cover-wrap">
+      <!-- Refined Cover Strip -->
+      <div class="relative h-12 sm:h-14 w-full overflow-hidden bg-surface-container">
         <app-cover-view
           [cover]="collection().cover"
           [collectionId]="collection().id"
-          class="card-cover-view"
+          class="block w-full h-full"
         />
-        <div class="card-cover-overlay"></div>
+        <div
+          class="cover-fade-overlay"
+          aria-hidden="true"
+        ></div>
       </div>
 
       <!-- Tracker Icon Squircle -->
-      <div class="card-icon-squircle" aria-hidden="true">
+      <div class="card-icon-squircle group-hover:scale-105" aria-hidden="true">
         {{ collection().icon }}
       </div>
 
-      <!-- Card Body Content -->
-      <div class="card-body">
-        <div class="card-title-group">
-          <div class="card-title-row">
-            <h3 class="card-title">
-              {{ collection().name }}
-            </h3>
-            @if (collection().role && collection().role !== 'owner') {
-              <span class="role-tag">
-                <nz-icon
-                  [nzType]="collection().role === 'editor' ? 'edit' : 'eye'"
-                  class="role-icon"
-                />
-                {{ collection().role === 'editor' ? 'Editor' : 'Viewer' }}
-              </span>
-            }
+      <!-- Card Body -->
+      <div class="pt-5 sm:pt-5.5 px-3.5 sm:px-4 pb-3 sm:pb-3.5 flex flex-col justify-between flex-1 min-w-0 gap-2.5">
+        <div class="min-w-0">
+          <div class="flex items-center justify-between gap-2 min-w-0">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <h3
+                class="m-0 text-[15px] sm:text-base font-semibold tracking-tight text-text truncate group-hover:text-primary transition-colors"
+              >
+                {{ collection().name }}
+              </h3>
+              @if (collection().role && collection().role !== "owner") {
+                <span
+                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary-container text-on-primary-container shrink-0"
+                >
+                  <nz-icon
+                    [nzType]="collection().role === 'editor' ? 'edit' : 'eye'"
+                  />
+                  <span>{{
+                    collection().role === "editor" ? "Editor" : "Viewer"
+                  }}</span>
+                </span>
+              }
+            </div>
+
+            <nz-icon
+              nzType="right"
+              class="text-[11px] text-text-muted opacity-0 sm:group-hover:opacity-100 -translate-x-0.5 sm:group-hover:translate-x-0 transition-all shrink-0"
+            />
           </div>
 
-          <p class="card-desc">
-            @if (collection().role && collection().role !== 'owner' && collection().ownerDisplayName) {
-              <span class="owner-pill">Shared by {{ collection().ownerDisplayName }}</span> ·
-            }
-            {{ collection().description || "No description provided" }}
-          </p>
+          @if (collection().description || (collection().role && collection().role !== "owner" && collection().ownerDisplayName)) {
+            <p class="m-0 mt-1 text-xs sm:text-[13px] text-text-muted line-clamp-2 leading-snug">
+              @if (collection().role && collection().role !== "owner" && collection().ownerDisplayName) {
+                <span class="text-primary font-medium"
+                  >Shared by {{ collection().ownerDisplayName }}</span
+                >
+                @if (collection().description) {
+                  <span> · </span>
+                }
+              }
+              {{ collection().description }}
+            </p>
+          }
         </div>
 
-        <!-- Card Footer -->
-        <div class="card-footer">
-          <div class="footer-stats">
-            <span class="stat-pill">
-              <nz-icon nzType="database" class="stat-icon" />
-              <span class="stat-value tabular-nums">{{ collection().recordCount }}</span>
-              <span class="stat-label">{{ collection().recordCount === 1 ? "record" : "records" }}</span>
-            </span>
-          </div>
+        <!-- Card Footer: Record Count + Last Activity -->
+        <div
+          class="pt-2.5 border-t border-outline-variant flex items-center justify-between gap-2 text-xs text-text-muted"
+        >
+          <span
+            class="inline-flex items-center gap-1.5 font-medium text-text tabular-nums shrink-0"
+          >
+            <nz-icon nzType="database" class="text-[11px] text-text-muted" />
+            <span>{{ collection().recordCount }}</span>
+            <span class="text-text-muted font-normal">{{
+              collection().recordCount === 1 ? "record" : "records"
+            }}</span>
+          </span>
 
-          <div class="footer-fields">
-            <span>{{ collection().fieldCount }} fields</span>
-            <nz-icon nzType="arrow-right" class="arrow-icon" />
-          </div>
+          <span class="truncate tabular-nums text-[11px] sm:text-xs" [title]="lastActivityFull()">
+            {{ lastActivityLabel() }}
+          </span>
         </div>
       </div>
     </a>
@@ -85,7 +111,7 @@ import { CoverView } from "../../shared/cover-view";
       flex-direction: column;
       height: 100%;
       border-radius: var(--radius-xl);
-      border: 1px solid var(--app-outline);
+      border: 1px solid var(--app-outline-variant);
       background: var(--app-surface);
       box-shadow: var(--app-shadow-xs);
       overflow: hidden;
@@ -94,204 +120,75 @@ import { CoverView } from "../../shared/cover-view";
       cursor: pointer;
       outline: none;
       transition:
-        transform var(--transition-fast),
         border-color var(--transition-fast),
-        box-shadow var(--transition-fast);
-
-      &:hover {
-        transform: translateY(-2px);
-        border-color: var(--app-primary);
-        box-shadow: var(--app-shadow-md);
-
-        .card-title {
-          color: var(--app-primary);
-        }
-
-        .arrow-icon {
-          transform: translateX(3px);
-          opacity: 1;
-        }
-
-        .card-icon-squircle {
-          transform: scale(1.05);
-          box-shadow: var(--app-shadow-sm);
-        }
-      }
-
-      &:active {
-        transform: translateY(0);
-      }
-
-      &:focus-visible {
-        border-color: var(--app-primary);
-        box-shadow: 0 0 0 2px var(--app-primary-container);
-      }
+        box-shadow var(--transition-fast),
+        transform var(--transition-fast);
     }
 
-    .card-cover-wrap {
-      position: relative;
-      height: 64px;
-      width: 100%;
-      overflow: hidden;
-      background: var(--app-surface-container);
-      border-bottom: 1px solid var(--app-outline-variant);
+    .tracker-card:hover {
+      border-color: var(--app-primary);
+      box-shadow: var(--app-shadow-sm);
     }
 
-    .card-cover-view {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .tracker-card:focus-visible {
+      outline: 2px solid var(--app-primary);
+      outline-offset: 2px;
     }
 
-    .card-cover-overlay {
+    .cover-fade-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.05));
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        transparent 15%,
+        color-mix(in srgb, var(--app-surface) 92%, transparent) 100%
+      );
     }
 
     .card-icon-squircle {
       position: absolute;
-      top: 36px;
-      left: 16px;
-      width: 44px;
-      height: 44px;
+      top: 22px;
+      left: 14px;
+      width: 38px;
+      height: 38px;
       border-radius: var(--radius-lg);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.45rem;
+      font-size: 1.2rem;
       background: var(--app-surface);
-      border: 1px solid var(--app-outline);
-      box-shadow: var(--app-shadow-xs);
+      border: 1px solid var(--app-outline-variant);
+      box-shadow: var(--app-shadow-sm);
       z-index: 10;
       user-select: none;
-      transition:
-        transform var(--transition-fast),
-        box-shadow var(--transition-fast);
+      transition: transform var(--transition-fast);
     }
 
-    .card-body {
-      padding: 24px 16px 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      flex: 1;
-    }
-
-    .card-title-group {
-      margin-bottom: 12px;
-    }
-
-    .card-title-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .card-title {
-      font-size: 0.96875rem;
-      font-weight: 600;
-      letter-spacing: -0.015em;
-      color: var(--app-text);
-      margin: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: color var(--transition-fast);
-    }
-
-    .role-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 1px 7px;
-      border-radius: var(--radius-full);
-      font-size: 0.6875rem;
-      font-weight: 600;
-      background: var(--app-primary-container);
-      color: var(--app-on-primary-container);
-    }
-
-    .role-icon {
-      font-size: 10px;
-    }
-
-    .card-desc {
-      font-size: 0.8125rem;
-      color: var(--app-text-secondary);
-      margin: 4px 0 0;
-      line-height: 1.45;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      min-height: 2.4em;
-    }
-
-    .owner-pill {
-      color: var(--app-primary);
-      font-weight: 500;
-    }
-
-    .card-footer {
-      padding-top: 10px;
-      border-top: 1px solid var(--app-outline-variant);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.75rem;
-      color: var(--app-text-muted);
-    }
-
-    .footer-stats {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .stat-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 7px;
-      border-radius: var(--radius-sm);
-      background: var(--app-surface-container-high);
-      color: var(--app-text);
-      font-weight: 500;
-    }
-
-    .stat-icon {
-      font-size: 11px;
-      opacity: 0.75;
-    }
-
-    .stat-value {
-      font-weight: 600;
-    }
-
-    .stat-label {
-      font-size: 0.6875rem;
-      color: var(--app-text-muted);
-    }
-
-    .footer-fields {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 0.75rem;
-    }
-
-    .arrow-icon {
-      font-size: 11px;
-      opacity: 0.5;
-      transition:
-        transform var(--transition-fast),
-        opacity var(--transition-fast);
+    @media (min-width: 640px) {
+      .card-icon-squircle {
+        top: 26px;
+        left: 16px;
+        width: 40px;
+        height: 40px;
+        font-size: 1.25rem;
+      }
     }
   `,
 })
 export class CollectionCard {
   readonly collection = input.required<CollectionSummary>();
+
+  protected readonly lastActivityFull = computed(() => {
+    const raw =
+      this.collection().lastActivityAt ?? this.collection().updatedAt;
+    return raw ? formatDateTime(raw) : "No activity yet";
+  });
+
+  protected readonly lastActivityLabel = computed(() => {
+    const c = this.collection();
+    if (c.lastActivityAt) return `Active ${formatDateTime(c.lastActivityAt)}`;
+    if (c.updatedAt) return `Updated ${formatDateTime(c.updatedAt)}`;
+    return "No activity yet";
+  });
 }
