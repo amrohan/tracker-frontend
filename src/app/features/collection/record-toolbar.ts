@@ -93,39 +93,46 @@ export interface ActiveFilterChip {
               }}</span>
             </button>
 
-            <button
-              nz-button
-              nzType="default"
-              type="button"
-              class="tool-btn mobile-row2-btn"
-              [class.on]="savedFiltersOpen() || !!activeSavedFilterId()"
-              (click)="toggleSavedFilters.emit()"
-              aria-label="Saved filters"
-            >
-              <nz-icon
-                nzType="star"
-                [nzTheme]="activeSavedFilterId() ? 'fill' : 'outline'"
-              />
-              <span class="truncate max-w-28">{{
-                activeSavedFilterName() ?? "Saved"
-              }}</span>
-              @if (savedFiltersCount() > 0 && !activeSavedFilterId()) {
-                <span class="text-xs text-text-muted tabular-nums">({{
-                  savedFiltersCount()
-                }})</span>
-              }
-            </button>
-
             @if (activeSavedFilterId()) {
+              <div
+                class="active-preset-chip mobile-preset-chip shrink-0"
+                [title]="'Preset: ' + activeSavedFilterName()"
+              >
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 min-w-0 flex-1 bg-transparent border-0 p-0 text-inherit font-inherit cursor-pointer"
+                  (click)="toggleSavedFilters.emit()"
+                  aria-label="Saved filters"
+                >
+                  <nz-icon nzType="star" nzTheme="fill" class="preset-star" />
+                  <span class="preset-title">{{ activeSavedFilterName() }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="preset-clear-btn"
+                  (click)="clearSavedFilter.emit()"
+                  aria-label="Clear saved filter preset"
+                >
+                  <nz-icon nzType="close" />
+                </button>
+              </div>
+            } @else {
               <button
                 nz-button
-                nzType="text"
+                nzType="default"
                 type="button"
-                class="w-7! h-7! p-0! text-text-muted!"
-                (click)="clearSavedFilter.emit()"
-                aria-label="Clear saved filter preset"
+                class="tool-btn mobile-row2-btn"
+                [class.on]="savedFiltersOpen()"
+                (click)="toggleSavedFilters.emit()"
+                aria-label="Saved filters"
               >
-                <nz-icon nzType="close" />
+                <nz-icon nzType="star" nzTheme="outline" />
+                <span>Saved</span>
+                @if (savedFiltersCount() > 0) {
+                  <span class="text-xs text-text-muted tabular-nums">({{
+                    savedFiltersCount()
+                  }})</span>
+                }
               </button>
             }
           </div>
@@ -321,43 +328,52 @@ export interface ActiveFilterChip {
       <!-- Active Filter Chips Strip -->
       @if (activeFilterChips().length > 0) {
         <div
-          class="flex items-center gap-1.5 overflow-x-auto md:flex-wrap no-scrollbar py-0.5"
+          class="flex items-center gap-2 py-0.5"
           role="region"
           aria-label="Active filters"
         >
-          <span
-            class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted shrink-0"
+          <div
+            class="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto md:flex-wrap no-scrollbar"
           >
-            <nz-icon nzType="filter" class="text-[11px]" />
-            <span class="hidden sm:inline">Filtered:</span>
-          </span>
-
-          @for (chip of activeFilterChips(); track chip.index) {
-            <span class="active-chip">
-              <strong class="font-semibold text-text">{{ chip.fieldName }}</strong>
-              <span class="text-text-muted">{{ chip.opLabel }}</span>
-              @if (chip.valueLabel) {
-                <span class="font-medium text-primary truncate max-w-28">{{
-                  chip.valueLabel
-                }}</span>
-              }
-              <button
-                type="button"
-                class="chip-delete-btn"
-                (click)="removeFilter.emit(chip.index)"
-                [attr.aria-label]="'Remove filter for ' + chip.fieldName"
-              >
-                <nz-icon nzType="close" />
-              </button>
+            <span
+              class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted shrink-0 mr-0.5"
+            >
+              <nz-icon nzType="filter" class="text-[11px]" />
+              <span>Filtered:</span>
             </span>
-          }
+
+            @for (chip of activeFilterChips(); track chip.index) {
+              <span class="active-chip">
+                <span class="font-semibold text-text">{{ chip.fieldName }}</span>
+                <span class="text-text-muted">{{ chip.opLabel }}</span>
+                @if (chip.valueLabel) {
+                  <span
+                    class="font-semibold text-primary truncate max-w-32 sm:max-w-44"
+                    [title]="chip.valueLabel"
+                  >{{ chip.valueLabel }}</span>
+                }
+                <button
+                  type="button"
+                  class="chip-delete-btn"
+                  (click)="removeFilter.emit(chip.index)"
+                  [attr.aria-label]="'Remove filter for ' + chip.fieldName"
+                  nz-tooltip
+                  nzTooltipTitle="Remove filter"
+                >
+                  <nz-icon nzType="close" />
+                </button>
+              </span>
+            }
+          </div>
 
           <button
             type="button"
-            class="text-xs font-medium text-text-muted hover:text-error px-1.5 py-0.5 rounded bg-transparent border-0 cursor-pointer shrink-0"
+            class="clear-all-btn"
             (click)="clearAllFilters.emit()"
+            aria-label="Clear all filters"
           >
-            Clear all
+            <nz-icon nzType="close-circle" class="text-xs" />
+            <span>Clear all</span>
           </button>
         </div>
       }
@@ -542,6 +558,13 @@ export interface ActiveFilterChip {
       min-width: 0;
     }
 
+    .mobile-preset-chip {
+      height: 32px;
+      max-width: 165px;
+      border-radius: var(--radius-md);
+      padding: 0 6px 0 10px;
+    }
+
     .preset-star {
       font-size: 12px;
       color: var(--app-primary);
@@ -560,17 +583,20 @@ export interface ActiveFilterChip {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       border: none;
-      background: transparent;
+      background: color-mix(in srgb, var(--app-primary) 14%, transparent);
       color: var(--app-primary);
       cursor: pointer;
       padding: 0;
       font-size: 10px;
+      flex-shrink: 0;
+      transition: all var(--transition-fast);
     }
-    .preset-clear-btn:hover {
+    .preset-clear-btn:hover,
+    .preset-clear-btn:active {
       background: var(--app-primary);
       color: var(--app-on-primary);
     }
@@ -578,12 +604,12 @@ export interface ActiveFilterChip {
     .active-chip {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      height: 24px;
-      padding: 0 6px 0 8px;
+      gap: 5px;
+      height: 28px;
+      padding: 0 5px 0 10px;
       border-radius: var(--radius-full);
       background: var(--app-surface);
-      border: 1px solid var(--app-outline-variant);
+      border: 1px solid var(--app-outline);
       font-size: 0.75rem;
       line-height: 1;
       white-space: nowrap;
@@ -594,20 +620,54 @@ export interface ActiveFilterChip {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 16px;
-      height: 16px;
+      width: 19px;
+      height: 19px;
       border-radius: 50%;
       border: none;
-      background: transparent;
-      color: var(--app-text-muted);
+      background: var(--app-surface-container-high);
+      color: var(--app-text-secondary);
       cursor: pointer;
       padding: 0;
       font-size: 9px;
       margin-left: 2px;
+      flex-shrink: 0;
+      transition: all var(--transition-fast);
     }
-    .chip-delete-btn:hover {
+    .chip-delete-btn:hover,
+    .chip-delete-btn:active {
       background: var(--app-error-container);
       color: var(--app-on-error-container);
+    }
+
+    .clear-all-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--app-outline-variant);
+      background: var(--app-surface);
+      color: var(--app-text-secondary);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .clear-all-btn:hover,
+    .clear-all-btn:active {
+      border-color: var(--app-error);
+      background: var(--app-error-container);
+      color: var(--app-on-error-container);
+    }
+
+    @media (min-width: 768px) {
+      .active-chip,
+      .clear-all-btn {
+        height: 26px;
+      }
     }
   `,
 })
