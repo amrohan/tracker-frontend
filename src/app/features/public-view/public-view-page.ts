@@ -23,6 +23,13 @@ import {
 import { formatDate, formatDateTime } from "../../core/format";
 import { coverBackground, fallbackBackground } from "../../core/cover-presets";
 import { LocalStorageService } from "../../core/local-storage.service";
+import {
+  isEmptyRichText,
+  isRichTextDoc,
+  richTextExcerpt,
+  richTextToPlainText,
+} from "../../core/rich-text.utils";
+import { RichTextViewer } from "../../shared/rich-text-viewer";
 
 @Component({
   selector: "app-public-view-page",
@@ -36,6 +43,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
     NzPaginationModule,
     NzSpinModule,
     NzTagModule,
+    RichTextViewer,
   ],
   template: `
     <div class="pv-root">
@@ -346,7 +354,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
     </div>
 
     <!-- ── Shared value renderer (table cells, cards, detail modal) ── -->
-    <ng-template #valueTpl let-f="field" let-v="value">
+    <ng-template #valueTpl let-f="field" let-v="value" let-detail="detail">
       @switch (f.type) {
         @case ("url") {
           @if (v) {
@@ -402,6 +410,15 @@ import { LocalStorageService } from "../../core/local-storage.service";
             <span class="pv-dash">—</span>
           }
         }
+        @case ("richText") {
+          @if (detail) {
+            <app-rich-text-viewer [value]="v" />
+          } @else if (formatValue(f, v) !== "—") {
+            <span class="pv-text pv-rich-excerpt">{{ excerpt(v) }}</span>
+          } @else {
+            <span class="pv-dash">—</span>
+          }
+        }
         @default {
           <span class="pv-text">{{ formatValue(f, v) }}</span>
         }
@@ -436,7 +453,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
                   <ng-container
                     *ngTemplateOutlet="
                       valueTpl;
-                      context: { field: f, value: rec.values[f.key] }
+                      context: { field: f, value: rec.values[f.key], detail: true }
                     "
                   />
                 </div>
@@ -1157,9 +1174,11 @@ export class PublicViewPage implements OnInit {
 
     if (q) {
       rows = rows.filter((rec) =>
-        Object.values(rec.values).some(
-          (val) => val != null && String(val).toLowerCase().includes(q),
-        ),
+        Object.values(rec.values).some((val) => {
+          if (val == null) return false;
+          const text = isRichTextDoc(val) ? richTextToPlainText(val) : String(val);
+          return text.toLowerCase().includes(q);
+        }),
       );
     }
 
@@ -1299,6 +1318,7 @@ export class PublicViewPage implements OnInit {
   }
 
   private isEmpty(v: unknown): boolean {
+    if (isRichTextDoc(v)) return isEmptyRichText(v);
     return v === null || v === undefined || v === "";
   }
 
@@ -1306,7 +1326,9 @@ export class PublicViewPage implements OnInit {
     if (typeof a === "number" && typeof b === "number") return a - b;
     if (typeof a === "boolean" && typeof b === "boolean")
       return Number(a) - Number(b);
-    return String(a).localeCompare(String(b), undefined, {
+    const sa = isRichTextDoc(a) ? richTextToPlainText(a) : String(a);
+    const sb = isRichTextDoc(b) ? richTextToPlainText(b) : String(b);
+    return sa.localeCompare(sb, undefined, {
       numeric: true,
       sensitivity: "base",
     });
@@ -1365,8 +1387,15 @@ export class PublicViewPage implements OnInit {
     return Array.isArray(val) ? val.map(String) : [];
   }
 
+  excerpt(value: unknown): string {
+    return richTextExcerpt(value, 110);
+  }
+
   formatValue(field: PublicField, value: unknown): string {
     if (value === null || value === undefined || value === "") return "—";
+    if (field.type === "richText" || isRichTextDoc(value)) {
+      return richTextToPlainText(value) || "—";
+    }
     if (field.type === "boolean") return value === true ? "Yes" : "No";
     if (field.type === "date" && typeof value === "string")
       return formatDate(value);

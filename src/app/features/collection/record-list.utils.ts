@@ -1,8 +1,16 @@
 import { Field, TrackerRecord } from "../../core/models";
+import {
+  isEmptyRichText,
+  isRichTextDoc,
+  richTextToPlainText,
+} from "../../core/rich-text.utils";
 
 /** True when a record has a non-empty value for this field (cards skip empty ones to stay compact). */
 export function hasVisibleValue(record: TrackerRecord, field: Field): boolean {
   const v = record.values[field.key];
+  if (field.type === "richText" || isRichTextDoc(v)) {
+    return !isEmptyRichText(v);
+  }
   return !(
     v === null ||
     v === undefined ||
@@ -32,5 +40,9 @@ export function recordLabel(
   fallback = "this record",
 ): string {
   const value = titleFieldKey ? record.values[titleFieldKey] : null;
+  if (isRichTextDoc(value)) {
+    const plain = richTextToPlainText(value);
+    return plain || fallback;
+  }
   return typeof value === "string" && value ? value : fallback;
 }

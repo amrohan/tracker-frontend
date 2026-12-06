@@ -19,6 +19,7 @@
     "@ant-design/icons-angular": "^22.1.1",
     "jalali-moment": "^3.3.11",
     "ng-zorro-antd": "^22.1.1",
+    "ngx-editor": "^19.1.1",
     "papaparse": "^5.7.0",
     "read-excel-file": "^9.3.10",
     "rxjs": "~7.8.0",

@@ -1,6 +1,7 @@
 export type FieldType =
   | "text"
   | "longText"
+  | "richText"
   | "number"
   | "currency"
   | "date"
@@ -67,6 +68,8 @@ export interface FieldConfig {
   currency?: string | null;
   min?: number | null;
   max?: number | null;
+  placeholder?: string | null;
+  defaultValue?: unknown;
 }
 
 export interface Field {

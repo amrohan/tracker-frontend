@@ -16,6 +16,7 @@ import {
 import { Field, FieldType, RecordReference } from "../../core/models";
 import { RatingInput } from "../../shared/rating-input";
 import { ReferenceSelector } from "../../shared/reference-selector";
+import { RichTextEditor } from "../../shared/rich-text-editor";
 
 @Component({
   selector: "app-dynamic-field",
@@ -29,6 +30,7 @@ import { ReferenceSelector } from "../../shared/reference-selector";
     NzIconModule,
     RatingInput,
     ReferenceSelector,
+    RichTextEditor,
   ],
   template: `
     <div class="wrap">
@@ -84,6 +86,23 @@ import { ReferenceSelector } from "../../shared/reference-selector";
               (input)="setText($event)"
               [placeholder]="field().name"
             ></textarea>
+            @if (field().description) {
+              <span class="muted hint">{{ field().description }}</span>
+            }
+          </div>
+        }
+        @case ("richText") {
+          <div class="field-item">
+            <label class="field-label">
+              <nz-icon [nzType]="typeIcon(field().type)" class="type-icon" />
+              <span>{{ label() }}</span>
+            </label>
+            <app-rich-text-editor
+              [(value)]="value"
+              [placeholder]="field().config.placeholder || field().name"
+              [ariaLabel]="label()"
+              [hasError]="!!error()"
+            />
             @if (field().description) {
               <span class="muted hint">{{ field().description }}</span>
             }
@@ -386,6 +405,7 @@ export class DynamicField {
     const map: Record<FieldType, string> = {
       text: "font-size",
       longText: "file-text",
+      richText: "form",
       number: "number",
       currency: "dollar",
       date: "calendar",

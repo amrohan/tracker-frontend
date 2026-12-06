@@ -9,9 +9,11 @@ import { NzButtonModule } from "ng-zorro-antd/button";
 import { NzIconModule } from "ng-zorro-antd/icon";
 import { safeHttpUrl } from "../../core/format";
 import { Field, RecordReference } from "../../core/models";
+import { isEmptyRichText, isRichTextDoc } from "../../core/rich-text.utils";
 import { DynamicField } from "./dynamic-field";
 
 function isEmpty(v: unknown): boolean {
+  if (isRichTextDoc(v)) return isEmptyRichText(v);
   return (
     v === null ||
     v === undefined ||
@@ -27,7 +29,15 @@ function buildInitial(
   const out: Record<string, unknown> = {};
   for (const f of fields) {
     const v = initial?.[f.key];
-    out[f.key] = v !== undefined ? v : f.type === "boolean" ? false : null;
+    if (v !== undefined) {
+      out[f.key] = v;
+    } else if (f.type === "boolean") {
+      out[f.key] = false;
+    } else if (f.type === "richText" && f.config?.defaultValue) {
+      out[f.key] = structuredClone(f.config.defaultValue);
+    } else {
+      out[f.key] = null;
+    }
   }
   return out;
 }

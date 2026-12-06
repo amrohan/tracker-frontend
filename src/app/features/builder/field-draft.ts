@@ -1,5 +1,6 @@
 import { AggregationType, Field, FieldConfig, FieldInput, FieldType } from '../../core/models';
 import { FieldPatch } from '../../core/collections-api.service';
+import { isEmptyRichText } from '../../core/rich-text.utils';
 
 export interface FieldDraft {
   cid: string;
@@ -45,6 +46,11 @@ function cleanConfig(d: FieldDraft): FieldConfig {
       return { min: c.min ?? null, max: c.max ?? null };
     case 'rating':
       return { max: c.max ?? 5 };
+    case 'richText':
+      return {
+        placeholder: c.placeholder?.trim() || null,
+        defaultValue: isEmptyRichText(c.defaultValue) ? null : c.defaultValue,
+      };
     default:
       return {};
   }
@@ -83,6 +89,8 @@ function normalize(c: FieldConfig): FieldConfig {
   if (c.currency) out.currency = c.currency;
   if (c.min !== null && c.min !== undefined) out.min = c.min;
   if (c.max !== null && c.max !== undefined) out.max = c.max;
+  if (c.placeholder?.trim()) out.placeholder = c.placeholder.trim();
+  if (!isEmptyRichText(c.defaultValue)) out.defaultValue = c.defaultValue;
   return out;
 }
 

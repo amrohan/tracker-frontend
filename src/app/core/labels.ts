@@ -1,13 +1,13 @@
 import { AggregationType, FieldConfig, FieldType, FilterOperator } from './models';
 
 export const TYPE_ICONS: Record<FieldType, string> = {
-  text: 'title', longText: 'notes', number: 'pin', currency: 'payments', date: 'event',
+  text: 'title', longText: 'notes', richText: 'edit_note', number: 'pin', currency: 'payments', date: 'event',
   dateTime: 'schedule', boolean: 'toggle_on', select: 'arrow_drop_down_circle',
   multiSelect: 'checklist', rating: 'star', reference: 'link', multiReference: 'hub', url: 'language',
 };
 
 export const TYPE_LABELS: Record<FieldType, string> = {
-  text: 'Text', longText: 'Long text', number: 'Number', currency: 'Currency', date: 'Date',
+  text: 'Text', longText: 'Long text', richText: 'Rich text', number: 'Number', currency: 'Currency', date: 'Date',
   dateTime: 'Date & time', boolean: 'Yes / No', select: 'Select', multiSelect: 'Multi select',
   rating: 'Rating', reference: 'Reference', multiReference: 'Multi reference', url: 'URL',
 };

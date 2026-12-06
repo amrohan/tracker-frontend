@@ -49,6 +49,7 @@ import {
 } from "../../core/format";
 
 import { recordLabel } from "./record-list.utils";
+import { richTextToPlainText } from "../../core/rich-text.utils";
 import { RecordCardList } from "./record-card-list";
 import { FilterPanel } from "./filter-panel";
 import { FilterDraft, toApiFilters } from "./filters";
@@ -829,6 +830,9 @@ export class TableView {
     }
     if (f.type === "multiReference" && Array.isArray(v)) {
       return v.map((id) => references[id]?.label ?? String(id)).join(", ");
+    }
+    if (f.type === "richText") {
+      return richTextToPlainText(v) || "—";
     }
     return String(v);
   }

@@ -31,6 +31,7 @@ import {
   FieldConfig,
   FieldType,
 } from "../../core/models";
+import { RichTextEditor } from "../../shared/rich-text-editor";
 import { FieldDraft } from "./field-draft";
 
 @Component({
@@ -45,6 +46,7 @@ import { FieldDraft } from "./field-draft";
     NzSwitchModule,
     NzButtonModule,
     NzIconModule,
+    RichTextEditor,
   ],
   template: `
     <nz-collapse class="panel">
@@ -173,6 +175,28 @@ import { FieldDraft } from "./field-draft";
                     <nz-option [nzValue]="n" [nzLabel]="'1 – ' + n" />
                   }
                 </nz-select>
+              </div>
+            }
+            @case ("richText") {
+              <div class="form-group full">
+                <label class="form-label">Placeholder (optional)</label>
+                <input
+                  nz-input
+                  maxlength="160"
+                  [value]="field().config.placeholder ?? ''"
+                  (input)="patchConfig({ placeholder: text($event) })"
+                  placeholder="Write formatted notes…"
+                />
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Default content (optional)</label>
+                <app-rich-text-editor
+                  [compact]="true"
+                  [value]="field().config.defaultValue ?? null"
+                  (valueChange)="patchConfig({ defaultValue: $event })"
+                  [placeholder]="field().config.placeholder || 'Default formatted content…'"
+                  ariaLabel="Default rich text content"
+                />
               </div>
             }
           }
@@ -452,6 +476,7 @@ export class FieldEditor {
     const map: Record<FieldType, string> = {
       text: "font-size",
       longText: "file-text",
+      richText: "form",
       number: "number",
       currency: "dollar",
       date: "calendar",

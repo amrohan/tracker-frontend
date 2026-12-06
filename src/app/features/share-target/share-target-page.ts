@@ -13,6 +13,7 @@ import { NzTagModule } from "ng-zorro-antd/tag";
 import { HeaderService } from "../../core/header.service";
 import { fieldErrors, problemMessage } from "../../core/http-errors";
 import { CollectionDetail, CollectionSummary, Field } from "../../core/models";
+import { normalizeRichTextForEditor } from "../../core/rich-text.utils";
 import { Notify } from "../../core/notify.service";
 import { RecordsApi } from "../../core/records-api.service";
 import { WebShareService } from "../../core/web-share.service";
@@ -640,6 +641,7 @@ export class ShareTargetPage implements OnInit {
       // 3. Long text or description/notes fields get the shared text or combination
       if (
         f.type === "longText" ||
+        f.type === "richText" ||
         f.key.toLowerCase().includes("note") ||
         f.key.toLowerCase().includes("desc") ||
         f.key.toLowerCase().includes("detail") ||
@@ -651,7 +653,13 @@ export class ShareTargetPage implements OnInit {
         if (urlVal && !col.fields.some((other) => other.type === "url")) {
           parts.push(urlVal);
         }
-        values[f.key] = parts.join("\n\n");
+        const combined = parts.join("\n\n");
+        values[f.key] =
+          f.type === "richText"
+            ? combined
+              ? normalizeRichTextForEditor(combined)
+              : null
+            : combined;
         continue;
       }
 

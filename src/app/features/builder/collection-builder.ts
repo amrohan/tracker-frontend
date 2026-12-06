@@ -709,6 +709,7 @@ export class CollectionBuilder {
     const map: Record<FieldType, string> = {
       text: "font-size",
       longText: "file-text",
+      richText: "form",
       number: "number",
       currency: "dollar",
       date: "calendar",

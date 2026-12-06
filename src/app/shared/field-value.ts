@@ -13,6 +13,13 @@ import {
   safeHttpUrl,
 } from "../core/format";
 import { Field, RecordReference } from "../core/models";
+import {
+  isEmptyRichText,
+  isRichTextDoc,
+  richTextExcerpt,
+  richTextToPlainText,
+} from "../core/rich-text.utils";
+import { RichTextViewer } from "./rich-text-viewer";
 
 @Component({
   selector: "app-field-value",
@@ -23,6 +30,7 @@ import { Field, RecordReference } from "../core/models";
     NzButtonModule,
     NzDropdownModule,
     NzMenuModule,
+    RichTextViewer,
   ],
   template: `
     @if (isEmpty()) {
@@ -157,6 +165,14 @@ import { Field, RecordReference } from "../core/models";
           </span>
         }
 
+        @case ("richText") {
+          @if (mode() === "detail") {
+            <app-rich-text-viewer [value]="value()" />
+          } @else {
+            <span class="rich-excerpt">{{ excerpt() }}</span>
+          }
+        }
+
         @default {
           <span>
             {{ text() }}
@@ -276,6 +292,15 @@ import { Field, RecordReference } from "../core/models";
       white-space: pre-wrap;
     }
 
+    .rich-excerpt {
+      display: block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--app-text-secondary);
+    }
+
     .values-menu {
       max-width: 280px;
       max-height: 320px;
@@ -287,9 +312,13 @@ export class FieldValue {
   readonly field = input.required<Field>();
   readonly value = input<unknown>(undefined);
   readonly references = input<Record<string, RecordReference>>({});
+  readonly mode = input<"preview" | "detail">("preview");
 
   protected readonly isEmpty = computed(() => {
     const v = this.value();
+    if (this.field().type === "richText" || isRichTextDoc(v)) {
+      return isEmptyRichText(v);
+    }
     return (
       v === null ||
       v === undefined ||
@@ -297,6 +326,10 @@ export class FieldValue {
       (Array.isArray(v) && v.length === 0)
     );
   });
+
+  protected readonly excerpt = computed(() =>
+    richTextExcerpt(this.value(), 110),
+  );
 
   protected readonly url = computed(() => safeHttpUrl(this.value()));
 
@@ -335,8 +368,10 @@ export class FieldValue {
         return formatDate(String(v));
       case "dateTime":
         return formatDateTime(String(v));
+      case "richText":
+        return richTextToPlainText(v);
       default:
-        return String(v);
+        return isRichTextDoc(v) ? richTextToPlainText(v) : String(v);
     }
   });
 

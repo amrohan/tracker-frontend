@@ -22,6 +22,7 @@ import {
   problemMessage,
 } from "../../core/http-errors";
 import { Field } from "../../core/models";
+import { richTextToPlainText } from "../../core/rich-text.utils";
 import { Notify } from "../../core/notify.service";
 import { RecordsApi } from "../../core/records-api.service";
 import { WebShareService } from "../../core/web-share.service";
@@ -152,7 +153,7 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
             <div class="view-content">
               <dl class="fields">
                 @for (f of ctx.fields(); track f.id) {
-                  <div class="item">
+                  <div class="item" [class.item-stacked]="f.type === 'richText'">
                     <dt>
                       <nz-icon
                         class="field-icon"
@@ -163,6 +164,7 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
                     </dt>
                     <dd>
                       <app-field-value
+                        mode="detail"
                         [field]="f"
                         [value]="r.values[f.key]"
                         [references]="references()"
@@ -283,6 +285,12 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 
     .item:last-child {
       border-bottom: 0;
+    }
+
+    .item.item-stacked {
+      grid-template-columns: 1fr;
+      gap: 8px;
+      padding: 12px 14px;
     }
 
     .item:nth-child(even) {
@@ -458,6 +466,7 @@ export class RecordDrawer {
     const map: Record<string, string> = {
       text: "font-size",
       longText: "file-text",
+      richText: "form",
       number: "number",
       currency: "dollar",
       date: "calendar",
@@ -633,6 +642,9 @@ export class RecordDrawer {
       return v
         .map((id) => this.references()[id]?.label ?? String(id))
         .join(", ");
+    }
+    if (f.type === "richText") {
+      return richTextToPlainText(v) || "—";
     }
     return String(v);
   }
