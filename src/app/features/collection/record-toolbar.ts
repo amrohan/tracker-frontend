@@ -445,7 +445,7 @@ export interface ActiveFilterChip {
 
     .mobile-search-input {
       font-size: 0.875rem !important;
-      padding: 0 !important;
+      padding: 1 !important;
     }
 
     .search-icon {
