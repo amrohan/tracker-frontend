@@ -130,7 +130,7 @@ import { RecordDrawer } from "../records/record-drawer";
                 nzType="text"
                 nzShape="circle"
                 type="button"
-                class="inline-flex! items-center! justify-center! min-w-10! min-h-10! md:min-w-8! md:min-h-8! text-text-muted!"
+                class="inline-flex! items-center! justify-center! w-8! h-8! p-0! text-text-muted!"
                 nz-dropdown
                 [nzDropdownMenu]="optionsMenu"
                 nzTrigger="click"
@@ -278,7 +278,7 @@ import { RecordDrawer } from "../records/record-drawer";
             nzType="primary"
             nzShape="circle"
             type="button"
-            class="add-mobile-fab fixed! right-4 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 w-14! h-14! flex! items-center! justify-center! shadow-lg! text-xl!"
+            class="add-mobile-fab fixed! right-4 bottom-[calc(58px+env(safe-area-inset-bottom))] z-30 w-12! h-12! p-0! flex! items-center! justify-center! shadow-lg! text-lg!"
             (click)="ctx.openCreate()"
             aria-label="Add record"
           >

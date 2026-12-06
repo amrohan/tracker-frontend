@@ -121,7 +121,7 @@ export interface ActiveFilterChip {
                 nz-button
                 nzType="text"
                 type="button"
-                class="min-w-9! min-h-9! p-0! text-text-muted!"
+                class="w-7! h-7! p-0! text-text-muted!"
                 (click)="clearSavedFilter.emit()"
                 aria-label="Clear saved filter preset"
               >
@@ -135,7 +135,7 @@ export interface ActiveFilterChip {
             nzType="text"
             nzShape="circle"
             type="button"
-            class="min-w-11! min-h-11! shrink-0 text-text-secondary!"
+            class="w-8! h-8! p-0! shrink-0 text-text-secondary!"
             nz-dropdown
             [nzDropdownMenu]="moreMenu"
             nzTrigger="click"
@@ -436,15 +436,15 @@ export interface ActiveFilterChip {
     }
 
     ::ng-deep .mobile-search-wrap.ant-input-affix-wrapper {
-      height: 44px !important;
-      padding: 0 11px !important;
+      height: 34px !important;
+      padding: 0 10px !important;
       display: inline-flex !important;
       align-items: center !important;
       border-radius: var(--radius-md) !important;
     }
 
     .mobile-search-input {
-      font-size: 0.9375rem !important;
+      font-size: 0.875rem !important;
       padding: 0 !important;
     }
 
@@ -488,14 +488,14 @@ export interface ActiveFilterChip {
     }
 
     .mobile-btn {
-      height: 44px !important;
-      min-width: 44px !important;
-      padding: 0 12px !important;
+      height: 34px !important;
+      min-width: 34px !important;
+      padding: 0 10px !important;
     }
 
     .mobile-row2-btn {
-      height: 40px !important;
-      min-width: 44px !important;
+      height: 32px !important;
+      min-width: 0 !important;
       padding: 0 10px !important;
     }
 

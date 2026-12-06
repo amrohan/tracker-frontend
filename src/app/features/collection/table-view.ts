@@ -226,7 +226,7 @@ export interface TrackerViewPreferences {
 
       <!-- ================= FIXED FOOTER (shrink-0) ================= -->
       <footer
-        class="shrink-0 h-12 flex items-center justify-between gap-2 pt-1 pb-[env(safe-area-inset-bottom)] border-t border-outline-variant mt-2"
+        class="shrink-0 h-11 flex items-center justify-between gap-2 pt-1 pb-[env(safe-area-inset-bottom)] border-t border-outline-variant mt-1.5"
       >
         <div class="text-xs text-text-muted tabular-nums truncate" aria-live="polite">
           @if (data(); as d) {
@@ -250,7 +250,7 @@ export interface TrackerViewPreferences {
                   nz-button
                   nzType="text"
                   type="button"
-                  class="min-w-10! min-h-10! p-0! inline-flex! items-center! justify-center!"
+                  class="w-8! h-8! p-0! inline-flex! items-center! justify-center!"
                   [disabled]="page() <= 1"
                   (click)="page.set(page() - 1)"
                   aria-label="Previous page"
@@ -264,7 +264,7 @@ export interface TrackerViewPreferences {
                   nz-button
                   nzType="text"
                   type="button"
-                  class="min-w-10! min-h-10! p-0! inline-flex! items-center! justify-center!"
+                  class="w-8! h-8! p-0! inline-flex! items-center! justify-center!"
                   [disabled]="page() >= totalPages()"
                   (click)="page.set(page() + 1)"
                   aria-label="Next page"

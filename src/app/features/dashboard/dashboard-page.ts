@@ -54,7 +54,7 @@ import { CollectionCard } from "./collection-card";
               aria-label="New tracker"
               nz-tooltip
               nzTooltipTitle="Create new tracker"
-              class="inline-flex! items-center! justify-center! gap-1.5! w-10! h-10! p-0! sm:w-auto! sm:h-9! sm:px-3.5! rounded-lg! font-semibold! shrink-0"
+              class="inline-flex! items-center! justify-center! gap-1.5! w-9! h-9! p-0! sm:w-auto! sm:h-9! sm:px-3.5! rounded-lg! font-semibold! shrink-0"
             >
               <nz-icon nzType="plus" />
               <span class="hidden! sm:inline!">New tracker</span>
@@ -222,7 +222,7 @@ import { CollectionCard } from "./collection-card";
     }
 
     ::ng-deep .dash-search-wrap.ant-input-affix-wrapper {
-      height: 40px !important;
+      height: 36px !important;
       border-radius: var(--radius-lg) !important;
       padding: 0 12px !important;
     }
@@ -244,9 +244,9 @@ import { CollectionCard } from "./collection-card";
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
-      height: 36px !important;
+      height: 32px !important;
       padding: 0 10px !important;
-      font-size: 13px !important;
+      font-size: 12.5px !important;
       font-weight: 500;
     }
 

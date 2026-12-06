@@ -53,7 +53,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
               nz-button
               nzType="text"
               type="button"
-              class="md:hidden! inline-flex! items-center! justify-center! min-w-11! min-h-11! p-0! text-text-secondary!"
+              class="md:hidden! inline-flex! items-center! justify-center! w-8! h-8! p-0! text-text-secondary!"
               (click)="mobileMenuOpen.set(true)"
               aria-label="Open navigation menu"
             >
@@ -125,7 +125,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
               aria-label="Switch theme"
               nz-tooltip
               nzTooltipTitle="Switch theme"
-              class="inline-flex! items-center! justify-center! min-w-11! min-h-11! md:min-w-9! md:min-h-9! text-text-secondary!"
+              class="inline-flex! items-center! justify-center! w-8! h-8! md:w-9! md:h-9! p-0! text-text-secondary!"
             >
               <nz-icon [nzType]="icon()" />
             </button>
@@ -142,7 +142,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
               aria-label="Account options"
               nz-tooltip
               nzTooltipTitle="Account"
-              class="inline-flex! items-center! justify-center! min-w-11! min-h-11! md:min-w-9! md:min-h-9! p-0!"
+              class="inline-flex! items-center! justify-center! w-8! h-8! md:w-9! md:h-9! p-0!"
             >
               <nz-avatar class="header-avatar" [nzText]="initials()" />
             </button>
@@ -357,7 +357,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
             type="button"
             (click)="auth.logout()"
             aria-label="Sign out"
-            class="min-w-11! min-h-11!"
+            class="w-9! h-9! p-0!"
           >
             <nz-icon nzType="logout" />
           </button>
