@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common";
 import {
   Component,
   effect,
@@ -30,6 +31,7 @@ import { Field } from "../../core/models";
 @Component({
   selector: "app-saved-filter-drawer",
   imports: [
+    NgTemplateOutlet,
     FormsModule,
     NzButtonModule,
     NzDrawerModule,
@@ -42,149 +44,171 @@ import { Field } from "../../core/models";
     NzEmptyModule,
   ],
   template: `
-    <nz-drawer
-      [nzVisible]="open()"
-      nzPlacement="right"
-      nzTitle="Saved Filters"
-      [nzExtra]="extraTpl"
-      (nzOnClose)="open.set(false)"
-    >
-      <ng-template nzDrawerContent>
-        <div class="drawer-body">
-          <!-- Save current filters section -->
-          @if (currentFilters().length > 0) {
-            <div class="save-section">
-              <p class="section-label">
-                <nz-icon nzType="save" /> Save current filters
-              </p>
-              <div class="save-row">
-                <input
-                  nz-input
-                  placeholder="Filter name…"
-                  [(ngModel)]="newName"
-                  (keydown.enter)="saveCurrentFilters()"
-                  class="save-input"
-                  maxlength="100"
-                />
-                <button
-                  nz-button
-                  nzType="primary"
-                  type="button"
-                  [disabled]="!newName().trim() || saving()"
-                  (click)="saveCurrentFilters()"
-                  class="save-btn"
-                >
-                  @if (saving()) {
-                    <nz-icon nzType="loading" />
-                  } @else {
-                    Save
-                  }
-                </button>
-              </div>
-            </div>
-          }
+    @if (embedded()) {
+      <ng-container *ngTemplateOutlet="savedBodyTpl" />
+    } @else {
+      <nz-drawer
+        [nzVisible]="open()"
+        nzPlacement="left"
+        nzTitle="Saved Filters"
+        [nzExtra]="extraTpl"
+        (nzOnClose)="open.set(false)"
+      >
+        <ng-template nzDrawerContent>
+          <ng-container *ngTemplateOutlet="savedBodyTpl" />
+        </ng-template>
+      </nz-drawer>
+    }
 
-          <!-- Saved filters list -->
-          @if (loading()) {
-            <div class="loading">
-              <nz-spin nzSimple />
+    <ng-template #savedBodyTpl>
+      <div class="drawer-body" [class.embedded-body]="embedded()">
+        <!-- Saved filters list -->
+        @if (loading()) {
+          <div class="loading">
+            <nz-spin nzSimple />
+          </div>
+        } @else if (savedFilters().length === 0) {
+          <div class="empty-compact">
+            <div class="empty-icon-sm">
+              <nz-icon nzType="filter" />
             </div>
-          } @else if (savedFilters().length === 0) {
-            <div class="empty-wrap">
-              <div class="empty-icon">
-                <nz-icon nzType="filter" />
-              </div>
+            <div class="min-w-0 flex-1">
               <p class="empty-title">No saved filters yet</p>
               <p class="empty-sub">
-                Apply some filters above, then save them here for quick access.
+                Add filters below, then save them here for one-tap access.
               </p>
             </div>
-          } @else {
-            <div class="list-section">
-              <p class="section-label">
-                <nz-icon nzType="unordered-list" /> Saved filters ({{
+          </div>
+        } @else {
+          <div class="list-section">
+            <div class="section-header-row">
+              <p class="section-label m-0">
+                <nz-icon nzType="filter" /> Saved filters ({{
                   savedFilters().length
                 }})
               </p>
+              @if (activeFilterId()) {
+                <button
+                  type="button"
+                  class="text-xs font-medium text-primary hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                  (click)="clearSelection()"
+                >
+                  Clear selection
+                </button>
+              }
+            </div>
 
-              <div class="filter-list">
-                @for (sf of savedFilters(); track sf.id) {
-                  <div
-                    class="filter-card"
-                    [style.border-color]="
-                      isActive(sf) ? 'var(--app-primary)' : null
-                    "
-                  >
-                    <div class="filter-card-info">
+            <div class="filter-list">
+              @for (sf of savedFilters(); track sf.id) {
+                <div
+                  class="filter-card"
+                  [class.selected]="isActive(sf)"
+                  (click)="toggleApply(sf)"
+                  role="button"
+                  tabindex="0"
+                  (keydown.enter)="toggleApply(sf)"
+                  (keydown.space)="$event.preventDefault(); toggleApply(sf)"
+                  [attr.aria-pressed]="isActive(sf)"
+                >
+                  <div class="filter-icon-pill" [class.active]="isActive(sf)" aria-hidden="true">
+                    <nz-icon
+                      [nzType]="'filter'"
+                      [nzTheme]="isActive(sf) ? 'fill' : 'outline'"
+                    />
+                  </div>
+
+                  <div class="filter-card-info">
+                    <div class="flex items-center gap-1.5 min-w-0">
                       <span class="filter-name">{{ sf.name }}</span>
-                      <span class="filter-count">
-                        {{ filterCount(sf) }}
-                        {{ filterCount(sf) === 1 ? "filter" : "filters" }}
-                      </span>
+                      @if (isActive(sf)) {
+                        <span class="selected-badge">
+                          <nz-icon nzType="check" class="text-[10px]" />
+                          Selected
+                        </span>
+                      }
                     </div>
+                    <span class="filter-count tabular-nums">
+                      {{ filterCount(sf) }}
+                      {{ filterCount(sf) === 1 ? "condition" : "conditions" }}
+                    </span>
+                  </div>
 
-                    <div class="filter-card-actions">
-                      <!-- Apply -->
+                  <div
+                    class="filter-card-actions"
+                    (click)="$event.stopPropagation()"
+                  >
+                    @if (currentFilters().length > 0) {
                       <button
                         nz-button
                         nzType="text"
                         nzSize="small"
                         type="button"
                         nz-tooltip
-                        [nzTooltipTitle]="
-                          isActive(sf) ? 'Clear filter' : 'Apply filter'
-                        "
-                        (click)="toggleApply(sf)"
+                        nzTooltipTitle="Update with current filters"
+                        aria-label="Update saved filter"
+                        (click)="updateFilter(sf)"
                         class="action-btn"
-                        [class.active-btn]="isActive(sf)"
                       >
-                        <nz-icon
-                          [nzType]="
-                            isActive(sf) ? 'check-circle' : 'play-circle'
-                          "
-                        />
+                        <nz-icon nzType="sync" />
                       </button>
+                    }
 
-                      <!-- Update with current filters -->
-                      @if (currentFilters().length > 0) {
-                        <button
-                          nz-button
-                          nzType="text"
-                          nzSize="small"
-                          type="button"
-                          nz-tooltip
-                          nzTooltipTitle="Update with current filters"
-                          (click)="updateFilter(sf)"
-                          class="action-btn"
-                        >
-                          <nz-icon nzType="sync" />
-                        </button>
-                      }
-
-                      <!-- Delete -->
-                      <button
-                        nz-button
-                        nzType="text"
-                        nzSize="small"
-                        nzDanger
-                        type="button"
-                        nz-popconfirm
-                        nzPopconfirmTitle="Delete this saved filter?"
-                        nzPopconfirmPlacement="left"
-                        (nzOnConfirm)="deleteFilter(sf)"
-                        class="action-btn delete-btn"
-                      >
-                        <nz-icon nzType="delete" />
-                      </button>
-                    </div>
+                    <button
+                      nz-button
+                      nzType="text"
+                      nzSize="small"
+                      nzDanger
+                      type="button"
+                      nz-popconfirm
+                      nzPopconfirmTitle="Delete this saved filter?"
+                      nzPopconfirmPlacement="right"
+                      aria-label="Delete saved filter"
+                      (nzOnConfirm)="deleteFilter(sf)"
+                      class="action-btn delete-btn"
+                    >
+                      <nz-icon nzType="delete" />
+                    </button>
                   </div>
-                }
-              </div>
+                </div>
+              }
             </div>
-          }
-        </div>
-      </ng-template>
-    </nz-drawer>
+          </div>
+        }
+
+        <!-- Save current filters section -->
+        @if (currentFilters().length > 0) {
+          <div class="save-section">
+            <p class="section-label">
+              <nz-icon nzType="save" /> Save current filter
+            </p>
+            <div class="save-row">
+              <input
+                nz-input
+                placeholder="Filter preset name…"
+                [(ngModel)]="newName"
+                (keydown.enter)="saveCurrentFilters()"
+                class="save-input"
+                maxlength="100"
+              />
+              <button
+                nz-button
+                nzType="primary"
+                type="button"
+                [disabled]="!newName().trim() || saving()"
+                (click)="saveCurrentFilters()"
+                class="save-btn"
+              >
+                @if (saving()) {
+                  <nz-icon nzType="loading" />
+                } @else {
+                  Save
+                }
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </ng-template>
 
     <ng-template #extraTpl>
       @if (savedFilters().length > 0) {
@@ -206,27 +230,45 @@ import { Field } from "../../core/models";
     .drawer-body {
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 16px;
       padding: 4px 0;
+    }
+
+    .drawer-body.embedded-body {
+      padding: 0;
+      gap: 14px;
+    }
+
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
     }
 
     .section-label {
       display: flex;
       align-items: center;
       gap: 6px;
-      margin: 0 0 10px;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
+      margin: 0 0 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       color: var(--app-text-muted);
+    }
+
+    .section-header-row .section-label {
+      margin-bottom: 0;
     }
 
     /* Save current section */
     .save-section {
       background: var(--app-surface-container-low);
+      border: 1px solid var(--app-outline-variant);
       border-radius: 12px;
-      padding: 14px 16px;
+      padding: 12px;
     }
 
     .save-row {
@@ -247,44 +289,44 @@ import { Field } from "../../core/models";
     .loading {
       display: flex;
       justify-content: center;
-      padding: 40px 0;
+      padding: 20px 0;
     }
 
     /* Empty */
-    .empty-wrap {
+    .empty-compact {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      text-align: center;
-      padding: 32px 16px;
-      gap: 8px;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px dashed var(--app-outline-variant);
+      background: var(--app-surface-container-low);
     }
 
-    .empty-icon {
-      width: 52px;
-      height: 52px;
+    .empty-icon-sm {
+      width: 36px;
+      height: 36px;
       display: grid;
       place-items: center;
-      border-radius: 14px;
-      background: var(--app-surface-container, #f3edf7);
-      color: var(--app-text-muted, #49454f);
-      font-size: 24px;
-      margin-bottom: 4px;
+      border-radius: 10px;
+      background: var(--app-surface-container);
+      color: var(--app-text-muted);
+      font-size: 16px;
+      flex-shrink: 0;
     }
 
     .empty-title {
       margin: 0;
-      font-size: 0.9375rem;
+      font-size: 0.84375rem;
       font-weight: 600;
-      color: var(--app-text, #1d1b20);
+      color: var(--app-text);
     }
 
     .empty-sub {
-      margin: 0;
-      font-size: 0.8125rem;
-      color: var(--app-text-muted, #49454f);
-      line-height: 1.5;
-      max-width: 280px;
+      margin: 2px 0 0;
+      font-size: 0.75rem;
+      color: var(--app-text-muted);
+      line-height: 1.4;
     }
 
     /* Filter list */
@@ -302,38 +344,80 @@ import { Field } from "../../core/models";
     .filter-card {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
+      gap: 10px;
+      padding: 10px 12px;
       border-radius: 12px;
-      border: 1.5px solid var(--app-outline-variant, #e0e2ec);
-      background: var(--app-surface, #fff);
+      border: 1px solid var(--app-outline-variant);
+      background: var(--app-surface);
+      cursor: pointer;
+      user-select: none;
       transition:
-        border-color 0.15s ease,
-        background 0.15s ease,
-        box-shadow 0.15s ease;
+        border-color var(--transition-fast),
+        background var(--transition-fast),
+        box-shadow var(--transition-fast);
+    }
+
+    .filter-card:hover {
+      border-color: var(--app-outline);
+      background: var(--app-surface-container-low);
+    }
+
+    .filter-card.selected {
+      border-color: var(--app-primary);
+      background: var(--app-primary-container);
+    }
+
+    .filter-icon-pill {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--app-surface-container);
+      color: var(--app-text-muted);
+      font-size: 14px;
+      flex-shrink: 0;
+      transition: all var(--transition-fast);
+    }
+
+    .filter-icon-pill.active {
+      background: var(--app-primary);
+      color: var(--app-on-primary);
     }
 
     .filter-card-info {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
       min-width: 0;
       flex: 1;
     }
 
     .filter-name {
-      font-size: 0.9375rem;
+      font-size: 0.875rem;
       font-weight: 600;
-      color: var(--app-text, #1d1b20);
+      color: var(--app-text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
+    .selected-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      background: var(--app-primary);
+      color: var(--app-on-primary);
+      flex-shrink: 0;
+    }
+
     .filter-count {
       font-size: 0.75rem;
-      color: var(--app-text-muted, #49454f);
+      color: var(--app-text-muted);
     }
 
     .filter-card-actions {
@@ -344,19 +428,15 @@ import { Field } from "../../core/models";
     }
 
     .action-btn {
-      color: var(--app-text-muted, #49454f) !important;
+      color: var(--app-text-muted) !important;
     }
 
     .action-btn:hover {
-      color: var(--app-primary, #6750a4) !important;
-    }
-
-    .active-btn {
-      color: var(--app-primary, #6750a4) !important;
+      color: var(--app-primary) !important;
     }
 
     .delete-btn:hover {
-      color: var(--app-error, #ba1a1a) !important;
+      color: var(--app-error) !important;
     }
   `,
 })
@@ -364,6 +444,7 @@ export class SavedFilterDrawer {
   readonly collectionId = input.required<string>();
   readonly fields = input<Field[]>([]);
   readonly currentFilters = input<FilterDraft[]>([]);
+  readonly embedded = input(false);
   readonly open = model(false);
 
   /** Emitted when user wants to apply a saved filter set */
@@ -417,6 +498,11 @@ export class SavedFilterDrawer {
     } catch {
       return 0;
     }
+  }
+
+  protected clearSelection(): void {
+    this.activeFilterId.set(null);
+    this.applyFilter.emit([]);
   }
 
   protected toggleApply(sf: SavedFilter): void {

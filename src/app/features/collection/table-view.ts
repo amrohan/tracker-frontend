@@ -31,14 +31,14 @@ import {
   Field,
   RecordList,
   RecordReference,
+  SavedFilter,
   SummaryReport,
   TrackerRecord,
-  SavedFilter,
-  ApiFilter,
 } from "../../core/models";
 import { LocalStorageService } from "../../core/local-storage.service";
 import { Notify } from "../../core/notify.service";
 import { RecordsApi } from "../../core/records-api.service";
+import { SavedFiltersApi } from "../../core/saved-filters-api.service";
 import { ConfirmDialog } from "../../shared/confirm-dialog";
 import { ShareDialog } from "../../shared/share-dialog";
 import {
@@ -54,7 +54,6 @@ import { FilterPanel } from "./filter-panel";
 import { FilterDraft, toApiFilters } from "./filters";
 import { RecordTable } from "./record-table";
 import { RecordToolbar } from "./record-toolbar";
-import { SavedFilterDrawer } from "./saved-filter-drawer";
 
 export interface TrackerViewPreferences {
   sortBy?: string | null;
@@ -75,7 +74,6 @@ export interface TrackerViewPreferences {
     RecordToolbar,
     RecordCardList,
     RecordTable,
-    SavedFilterDrawer,
   ],
   template: `
     <div class="flex-1 min-h-0 flex flex-col px-3 md:px-6 pt-1.5 md:pt-3">
@@ -89,17 +87,11 @@ export interface TrackerViewPreferences {
         [filtersOpen]="showFilters()"
         (toggleFilters)="showFilters.set(!showFilters())"
         [activeFilterCount]="activeFilters().length"
+        [activeFilterName]="activeSavedFilterName()"
         [filters]="filters()"
         [fields]="ctx.fields()"
         (removeFilter)="removeFilterByIndex($event)"
         (clearAllFilters)="clearAllFilters()"
-        [savedFiltersOpen]="showSavedFilters()"
-        [savedFiltersCount]="savedFilterCount()"
-        [savedFilters]="savedFilterList()"
-        [activeSavedFilterId]="activeSavedFilterId()"
-        (toggleSavedFilters)="toggleSavedFilters()"
-        (selectSavedFilter)="applyFromSavedInline($event)"
-        (clearSavedFilter)="clearActiveSavedFilter()"
         [sortableFields]="sortableColumns()"
         [sortField]="sortField()"
         [sortAscending]="sortDir() === 'asc'"
@@ -290,18 +282,22 @@ export interface TrackerViewPreferences {
       </footer>
     </div>
 
-    <!-- Filters Drawer (Mobile bottom sheet ~85dvh / Desktop right drawer: prevents layout shift) -->
+    <!-- Unified Left Slide-In Filter & Presets Drawer -->
     <nz-drawer
       [nzVisible]="showFilters()"
-      [nzPlacement]="isMobile() ? 'bottom' : 'right'"
-      [nzWidth]="isMobile() ? '100%' : 480"
-      [nzHeight]="isMobile() ? '85dvh' : '100%'"
+      nzPlacement="left"
+      [nzWidth]="isMobile() ? '88vw' : 420"
+      [nzBodyStyle]="{ padding: '16px' }"
       [nzTitle]="filterDrawerTitleTpl"
       (nzOnClose)="showFilters.set(false)"
     >
       <ng-template #filterDrawerTitleTpl>
         <div class="flex items-center gap-2">
-          <nz-icon nzType="filter" class="text-primary" />
+          <nz-icon
+            nzType="filter"
+            [nzTheme]="filters().length > 0 || activeSavedFilterId() ? 'fill' : 'outline'"
+            class="text-primary"
+          />
           <span class="font-semibold text-base text-text">Filters</span>
           @if (filters().length > 0) {
             <span
@@ -314,24 +310,17 @@ export interface TrackerViewPreferences {
       </ng-template>
       <ng-container *nzDrawerContent>
         <app-filter-panel
+          [collectionId]="collectionId()"
           [fields]="ctx.fields()"
           [inDrawer]="true"
+          [drawerOpen]="showFilters()"
+          [(savedFilters)]="savedFilters"
           [(filters)]="filters"
+          [(activeSavedFilterId)]="activeSavedFilterId"
           (close)="showFilters.set(false)"
         />
       </ng-container>
     </nz-drawer>
-
-    <!-- Saved Filter Drawer -->
-    <app-saved-filter-drawer
-      #savedFilterDrawer
-      [collectionId]="collectionId()"
-      [fields]="ctx.fields()"
-      [currentFilters]="filters()"
-      [(open)]="showSavedFilters"
-      [(activeFilterId)]="activeSavedFilterId"
-      (applyFilter)="applyFromSaved($event)"
-    />
   `,
   styles: `
     :host {
@@ -367,6 +356,7 @@ export class TableView {
   protected readonly ctx = inject(CollectionContext);
   protected readonly catalog = inject(FieldTypeCatalog);
   private readonly records = inject(RecordsApi);
+  private readonly savedFiltersApi = inject(SavedFiltersApi);
   private readonly modal = inject(NzModalService);
   private readonly notify = inject(Notify);
   private readonly storage = inject(LocalStorageService);
@@ -421,15 +411,13 @@ export class TableView {
     this.initialPref?.filters ?? [],
   );
   protected readonly showFilters = signal(false);
-  protected readonly showSavedFilters = signal(false);
-  private readonly savedFilterDrawerRef = viewChild(SavedFilterDrawer);
-  protected readonly savedFilterCount = computed(
-    () => this.savedFilterDrawerRef()?.savedFilters().length ?? 0,
-  );
-  /** Expose the saved filter list to the toolbar for instant preset pills */
-  protected readonly savedFilterList = computed(
-    () => this.savedFilterDrawerRef()?.savedFilters() ?? [],
-  );
+  protected readonly savedFilters = signal<SavedFilter[]>([]);
+  /** Currently selected saved filter name shown inside the unified Filters button */
+  protected readonly activeSavedFilterName = computed(() => {
+    const id = this.activeSavedFilterId();
+    if (!id) return null;
+    return this.savedFilters().find((f) => f.id === id)?.name ?? null;
+  });
   /** Currently applied saved filter id (tracked at this level for toolbar) */
   protected readonly activeSavedFilterId = signal<string | null>(
     this.initialPref?.activeSavedFilterId ?? null,
@@ -540,6 +528,27 @@ export class TableView {
         this.seenVersion = version;
         this.list.reload();
         this.summary.reload();
+      });
+    });
+
+    // Load saved filters whenever the collection switches so active filter name stays visible even when drawer is closed
+    effect(() => {
+      const colId = this.collectionId();
+      if (!colId) {
+        untracked(() => this.savedFilters.set([]));
+        return;
+      }
+      untracked(() => {
+        this.savedFiltersApi
+          .list(colId)
+          .then((list) => {
+            if (this.collectionId() === colId) {
+              this.savedFilters.set(list);
+            }
+          })
+          .catch(() => {
+            // Silently ignore background list fetch failures here; FilterPanel surfaces errors if opened
+          });
       });
     });
 
@@ -769,42 +778,6 @@ export class TableView {
       });
       modalRef.afterClose.subscribe((value) => resolve(value === true));
     });
-  }
-
-  protected applyFromSaved(drafts: FilterDraft[]): void {
-    this.filters.set(drafts);
-    this.showSavedFilters.set(false);
-  }
-
-  /** Inline (toolbar pill) application of a saved filter — no drawer needed */
-  protected applyFromSavedInline(sf: SavedFilter): void {
-    if (this.activeSavedFilterId() === sf.id) {
-      this.clearActiveSavedFilter();
-      return;
-    }
-    try {
-      const apiFilters: ApiFilter[] = JSON.parse(sf.filtersJson);
-      const drafts: FilterDraft[] = apiFilters.map((f) => ({
-        id: crypto.randomUUID(),
-        fieldId: f.fieldId,
-        op: f.operator,
-        value: f.value ?? null,
-        value2: f.value2 ?? null,
-      }));
-      this.filters.set(drafts);
-      this.activeSavedFilterId.set(sf.id);
-    } catch {
-      this.notify.error("Could not parse this saved filter.");
-    }
-  }
-
-  protected clearActiveSavedFilter(): void {
-    this.filters.set([]);
-    this.activeSavedFilterId.set(null);
-  }
-
-  protected toggleSavedFilters(): void {
-    this.showSavedFilters.update((v) => !v);
   }
 
   protected shareRecord(

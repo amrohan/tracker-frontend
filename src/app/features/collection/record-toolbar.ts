@@ -6,7 +6,7 @@ import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzInputModule } from "ng-zorro-antd/input";
 import { NzMenuModule } from "ng-zorro-antd/menu";
 import { NzTooltipModule } from "ng-zorro-antd/tooltip";
-import { Field, SavedFilter } from "../../core/models";
+import { Field } from "../../core/models";
 import { OP_LABELS } from "../../core/labels";
 import { FilterDraft, NO_OPERAND } from "./filters";
 
@@ -61,13 +61,18 @@ export interface ActiveFilterChip {
             nzType="default"
             type="button"
             class="tool-btn mobile-btn"
-            [class.on]="filtersOpen() || activeFilterCount() > 0"
+            [class.on]="filtersOpen() || activeFilterCount() > 0 || !!activeFilterName()"
             (click)="toggleFilters.emit()"
             [attr.aria-expanded]="filtersOpen()"
             aria-label="Filters"
           >
-            <nz-icon nzType="filter" />
-            <span>Filters</span>
+            <nz-icon
+              nzType="filter"
+              [nzTheme]="activeFilterCount() > 0 || activeFilterName() ? 'fill' : 'outline'"
+            />
+            <span class="truncate max-w-28">{{
+              activeFilterName() ?? "Filters"
+            }}</span>
             @if (activeFilterCount() > 0) {
               <span class="count-badge">{{ activeFilterCount() }}</span>
             }
@@ -92,49 +97,6 @@ export interface ActiveFilterChip {
                 sortField()?.name ?? "Sort"
               }}</span>
             </button>
-
-            @if (activeSavedFilterId()) {
-              <div
-                class="active-preset-chip mobile-preset-chip shrink-0"
-                [title]="'Preset: ' + activeSavedFilterName()"
-              >
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1.5 min-w-0 flex-1 bg-transparent border-0 p-0 text-inherit font-inherit cursor-pointer"
-                  (click)="toggleSavedFilters.emit()"
-                  aria-label="Saved filters"
-                >
-                  <nz-icon nzType="star" nzTheme="fill" class="preset-star" />
-                  <span class="preset-title">{{ activeSavedFilterName() }}</span>
-                </button>
-                <button
-                  type="button"
-                  class="preset-clear-btn"
-                  (click)="clearSavedFilter.emit()"
-                  aria-label="Clear saved filter preset"
-                >
-                  <nz-icon nzType="close" />
-                </button>
-              </div>
-            } @else {
-              <button
-                nz-button
-                nzType="default"
-                type="button"
-                class="tool-btn mobile-row2-btn"
-                [class.on]="savedFiltersOpen()"
-                (click)="toggleSavedFilters.emit()"
-                aria-label="Saved filters"
-              >
-                <nz-icon nzType="star" nzTheme="outline" />
-                <span>Saved</span>
-                @if (savedFiltersCount() > 0) {
-                  <span class="text-xs text-text-muted tabular-nums">({{
-                    savedFiltersCount()
-                  }})</span>
-                }
-              </button>
-            }
           </div>
 
           <button
@@ -184,93 +146,27 @@ export interface ActiveFilterChip {
             nzType="default"
             type="button"
             class="tool-btn"
-            [class.on]="filtersOpen() || activeFilterCount() > 0"
+            [class.on]="filtersOpen() || activeFilterCount() > 0 || !!activeFilterName()"
             (click)="toggleFilters.emit()"
             [attr.aria-expanded]="filtersOpen()"
             nz-tooltip
-            nzTooltipTitle="Filter records"
+            nzTooltipTitle="Open filters"
             aria-label="Filter records"
           >
-            <nz-icon nzType="filter" />
-            <span class="hidden! lg:inline!">Filters</span>
+            <nz-icon
+              nzType="filter"
+              [nzTheme]="activeFilterCount() > 0 || activeFilterName() ? 'fill' : 'outline'"
+            />
+            <span
+              class="filter-label truncate max-w-36"
+              [class.has-name]="!!activeFilterName()"
+            >{{ activeFilterName() ?? "Filters" }}</span>
             @if (activeFilterCount() > 0) {
               <span class="count-badge" aria-label="Active filters">{{
                 activeFilterCount()
               }}</span>
             }
           </button>
-
-          <!-- Saved Filters -->
-          @if (savedFilters().length > 0) {
-            <div class="flex items-center gap-1 min-w-0" role="group" aria-label="Saved filters">
-              @if (activeSavedFilterId()) {
-                <div
-                  class="active-preset-chip"
-                  [title]="'Preset: ' + activeSavedFilterName()"
-                >
-                  <nz-icon nzType="star" nzTheme="fill" class="preset-star" />
-                  <span class="preset-title">{{ activeSavedFilterName() }}</span>
-                  <button
-                    type="button"
-                    class="preset-clear-btn"
-                    (click)="clearSavedFilter.emit()"
-                    aria-label="Clear active preset"
-                    nz-tooltip
-                    nzTooltipTitle="Clear preset"
-                  >
-                    <nz-icon nzType="close" />
-                  </button>
-                </div>
-              } @else {
-                <div class="hidden xl:flex items-center gap-1">
-                  @for (sf of savedFilters().slice(0, 2); track sf.id) {
-                    <button
-                      nz-button
-                      nzType="default"
-                      nzSize="small"
-                      type="button"
-                      class="preset-pill-btn"
-                      (click)="selectSavedFilter.emit(sf)"
-                      nz-tooltip
-                      [nzTooltipTitle]="'Apply: ' + sf.name"
-                    >
-                      {{ sf.name }}
-                    </button>
-                  }
-                </div>
-              }
-
-              <button
-                nz-button
-                nzType="default"
-                type="button"
-                class="tool-btn"
-                [class.on]="savedFiltersOpen()"
-                (click)="toggleSavedFilters.emit()"
-                nz-tooltip
-                nzTooltipTitle="Saved filter presets"
-                aria-label="Saved filter presets"
-              >
-                <nz-icon nzType="folder-open" />
-                <span class="hidden! lg:inline!">Saved</span>
-              </button>
-            </div>
-          } @else {
-            <button
-              nz-button
-              nzType="default"
-              type="button"
-              class="tool-btn"
-              [class.on]="savedFiltersOpen()"
-              (click)="toggleSavedFilters.emit()"
-              nz-tooltip
-              nzTooltipTitle="Saved filter presets"
-              aria-label="Saved filter presets"
-            >
-              <nz-icon nzType="star" nzTheme="outline" />
-              <span class="hidden! lg:inline!">Saved</span>
-            </button>
-          }
 
           <!-- Sort Dropdown -->
           <button
@@ -530,75 +426,14 @@ export interface ActiveFilterChip {
       font-variant-numeric: tabular-nums;
     }
 
-    .preset-pill-btn {
-      height: 28px !important;
-      padding: 0 10px !important;
-      border-radius: var(--radius-full) !important;
-      font-size: 0.75rem !important;
-      max-width: 112px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      border-color: var(--app-outline-variant) !important;
-    }
+    @media (max-width: 1023px) {
+      .filter-label {
+        display: none !important;
+      }
 
-    .active-preset-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 30px;
-      padding: 0 6px 0 10px;
-      border-radius: var(--radius-full);
-      background: var(--app-primary-container);
-      border: 1px solid var(--app-primary);
-      color: var(--app-on-primary-container);
-      font-size: 0.75rem;
-      font-weight: 600;
-      max-width: 180px;
-      min-width: 0;
-    }
-
-    .mobile-preset-chip {
-      height: 32px;
-      max-width: 165px;
-      border-radius: var(--radius-md);
-      padding: 0 6px 0 10px;
-    }
-
-    .preset-star {
-      font-size: 12px;
-      color: var(--app-primary);
-      flex-shrink: 0;
-    }
-
-    .preset-title {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      flex: 1;
-      min-width: 0;
-    }
-
-    .preset-clear-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      border: none;
-      background: color-mix(in srgb, var(--app-primary) 14%, transparent);
-      color: var(--app-primary);
-      cursor: pointer;
-      padding: 0;
-      font-size: 10px;
-      flex-shrink: 0;
-      transition: all var(--transition-fast);
-    }
-    .preset-clear-btn:hover,
-    .preset-clear-btn:active {
-      background: var(--app-primary);
-      color: var(--app-on-primary);
+      .filter-label.has-name {
+        display: inline !important;
+      }
     }
 
     .active-chip {
@@ -677,19 +512,10 @@ export class RecordToolbar {
   readonly searchValue = input("");
   readonly filtersOpen = input(false);
   readonly activeFilterCount = input(0);
-  readonly savedFiltersOpen = input(false);
-  readonly savedFiltersCount = input(0);
-  readonly savedFilters = input<SavedFilter[]>([]);
-  readonly activeSavedFilterId = input<string | null>(null);
+  readonly activeFilterName = input<string | null>(null);
 
   readonly filters = input<FilterDraft[]>([]);
   readonly fields = input<Field[]>([]);
-
-  readonly activeSavedFilterName = computed(() => {
-    const id = this.activeSavedFilterId();
-    if (!id) return null;
-    return this.savedFilters().find((f) => f.id === id)?.name ?? null;
-  });
 
   /** Human-readable active filter chips */
   protected readonly activeFilterChips = computed<ActiveFilterChip[]>(() => {
@@ -733,9 +559,6 @@ export class RecordToolbar {
 
   readonly search = output<string>();
   readonly toggleFilters = output<void>();
-  readonly toggleSavedFilters = output<void>();
-  readonly selectSavedFilter = output<SavedFilter>();
-  readonly clearSavedFilter = output<void>();
   readonly removeFilter = output<number>();
   readonly clearAllFilters = output<void>();
   readonly sortReset = output<void>();

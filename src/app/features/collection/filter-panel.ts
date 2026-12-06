@@ -1,17 +1,38 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { Component, inject, input, model, output } from "@angular/core";
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+  untracked,
+} from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
 import { NzButtonModule } from "ng-zorro-antd/button";
 import { NzDatePickerModule } from "ng-zorro-antd/date-picker";
 import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzInputModule } from "ng-zorro-antd/input";
+import { NzPopconfirmModule } from "ng-zorro-antd/popconfirm";
 import { NzSelectModule } from "ng-zorro-antd/select";
+import { NzSpinModule } from "ng-zorro-antd/spin";
 import { NzTooltipModule } from "ng-zorro-antd/tooltip";
 
 import { FieldTypeCatalog } from "../../core/field-types.service";
+import { problemMessage } from "../../core/http-errors";
 import { OP_LABELS } from "../../core/labels";
-import { Field, FilterOperator, ValueKind } from "../../core/models";
+import {
+  ApiFilter,
+  Field,
+  FilterOperator,
+  SavedFilter,
+  ValueKind,
+} from "../../core/models";
+import { Notify } from "../../core/notify.service";
+import { SavedFiltersApi } from "../../core/saved-filters-api.service";
 import { ReferenceSelector } from "../../shared/reference-selector";
 import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
 
@@ -23,8 +44,10 @@ import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
     NzButtonModule,
     NzIconModule,
     NzInputModule,
+    NzPopconfirmModule,
     NzSelectModule,
     NzDatePickerModule,
+    NzSpinModule,
     NzTooltipModule,
     ReferenceSelector,
   ],
@@ -34,7 +57,133 @@ import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
       [class.in-drawer]="inDrawer()"
       aria-label="Filters"
     >
-      @if (!inDrawer()) {
+      @if (inDrawer()) {
+        <!-- Unified Top Section: Saved Filters List -->
+        @if (collectionId()) {
+          <div class="saved-section">
+            <div class="drawer-section-head">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="drawer-section-label">Saved filters</span>
+                @if (savedFilters().length > 0) {
+                  <span class="filter-badge tabular-nums">{{
+                    savedFilters().length
+                  }}</span>
+                }
+              </div>
+
+              @if (activeSavedFilterId()) {
+                <button
+                  nz-button
+                  nzValue="small"
+                  (click)="clearAll()"
+                >
+                  Clear selection
+                </button>
+              }
+            </div>
+
+            @if (loadingSaved()) {
+              <div class="flex justify-center py-4">
+                <nz-spin nzSimple nzSize="small" />
+              </div>
+            } @else if (savedFilters().length === 0) {
+              <p class="text-xs text-text-muted m-0 pb-1">
+                No saved filters yet. Add filters below and save them here.
+              </p>
+            } @else {
+              <div class="saved-list">
+                @for (sf of savedFilters(); track sf.id) {
+                  <div
+                    class="saved-card"
+                    [class.selected]="activeSavedFilterId() === sf.id"
+                    (click)="toggleSavedFilter(sf)"
+                    role="button"
+                    tabindex="0"
+                    (keydown.enter)="toggleSavedFilter(sf)"
+                    (keydown.space)="$event.preventDefault(); toggleSavedFilter(sf)"
+                    [attr.aria-pressed]="activeSavedFilterId() === sf.id"
+                  >
+                    <div
+                      class="saved-icon-pill"
+                      [class.active]="activeSavedFilterId() === sf.id"
+                      aria-hidden="true"
+                    >
+                      <nz-icon
+                        nzType="filter"
+                        [nzTheme]="
+                          activeSavedFilterId() === sf.id ? 'fill' : 'outline'
+                        "
+                      />
+                    </div>
+
+                    <div class="saved-card-info">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="saved-name">{{ sf.name }}</span>
+                        @if (activeSavedFilterId() === sf.id) {
+                          <span class="selected-badge">
+                            Selected
+                          </span>
+                        }
+                      </div>
+                      <span class="saved-count tabular-nums">
+                        {{ savedFilterCount(sf) }}
+                        {{
+                          savedFilterCount(sf) === 1
+                            ? "condition"
+                            : "conditions"
+                        }}
+                      </span>
+                    </div>
+
+                    <div
+                      class="flex items-center gap-0.5 shrink-0"
+                      (click)="$event.stopPropagation()"
+                    >
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        nzDanger
+                        type="button"
+                        nz-popconfirm
+                        nzPopconfirmTitle="Delete this saved filter?"
+                        nzPopconfirmPlacement="right"
+                        aria-label="Delete saved filter"
+                        (nzOnConfirm)="deleteSavedFilter(sf)"
+                        class="saved-delete-btn"
+                      >
+                        <nz-icon nzType="delete" />
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="drawer-divider"></div>
+        }
+
+        <div class="drawer-section-head">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="drawer-section-label">Filter conditions</span>
+            @if (filters().length) {
+              <span class="filter-badge tabular-nums">{{ filters().length }}</span>
+            }
+          </div>
+          <button
+            nz-button
+            nzType="primary"
+            nzSize="small"
+            type="button"
+            class="inline-flex! items-center! gap-1! rounded-lg!"
+            (click)="add()"
+          >
+            <nz-icon nzType="plus" />
+            <span>Add filter</span>
+          </button>
+        </div>
+      } @else {
         <!-- Header -->
         <div class="panel-header">
           <div class="header-main">
@@ -241,7 +390,55 @@ import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
           </div>
           <div class="empty-info">
             <strong>No active filters</strong>
-            <p>Add a condition to filter records in this tracker.</p>
+            <p>Pick a saved filter above or click Add filter to create one.</p>
+          </div>
+        </div>
+      }
+
+      <!-- Integrated Save / Update Filter Box -->
+      @if (inDrawer() && collectionId() && filters().length > 0) {
+        <div class="save-inline-card">
+          @if (activeSavedFilter(); as activeSf) {
+            <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-outline-variant">
+              <span class="text-xs font-medium text-text-secondary truncate">
+                Editing <strong class="text-text">{{ activeSf.name }}</strong>
+              </span>
+              <button
+                nz-button
+                nzType="default"
+                nzSize="small"
+                type="button"
+                [nzLoading]="updatingSaved()"
+                (click)="updateActiveSavedFilter(activeSf)"
+                class="inline-flex! items-center! gap-1! rounded-lg! shrink-0"
+              >
+                <nz-icon nzType="sync" />
+                <span>Update filter</span>
+              </button>
+            </div>
+          }
+
+          <div class="flex items-center gap-2">
+            <input
+              nz-input
+              placeholder="Save as preset name…"
+              [(ngModel)]="newPresetName"
+              (keydown.enter)="saveAsNewFilter()"
+              maxlength="100"
+              class="flex-1 min-w-0 rounded-lg! text-sm"
+            />
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              [disabled]="!newPresetName().trim() || savingPreset()"
+              [nzLoading]="savingPreset()"
+              (click)="saveAsNewFilter()"
+              class="inline-flex! items-center! gap-1.5! rounded-lg! shrink-0"
+            >
+              <nz-icon nzType="save" />
+              <span>Save</span>
+            </button>
           </div>
         </div>
       }
@@ -249,6 +446,7 @@ import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
       <!-- Footer Actions -->
       <div class="panel-footer">
         <div class="footer-left">
+        <!--
           <button
             nz-button
             nzType="primary"
@@ -257,16 +455,17 @@ import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
             (click)="add()"
           >
             <nz-icon nzType="plus" />
-            <span>Add condition</span>
+            <span>Add filters</span>
           </button>
+          -->
 
-          @if (filters().length > 0) {
+          @if (filters().length > 0 || activeSavedFilterId()) {
             <button
               nz-button
               nzType="default"
               type="button"
               class="action-btn clear-btn"
-              (click)="filters.set([])"
+              (click)="clearAll()"
             >
               <nz-icon nzType="delete" />
               <span>Clear all</span>
@@ -357,6 +556,133 @@ import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
       box-shadow: none;
       margin-bottom: 0;
       background: transparent;
+    }
+
+    .drawer-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+    }
+
+    .drawer-section-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--app-text-muted);
+    }
+
+    .saved-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .saved-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--app-outline-variant);
+      background: var(--app-surface);
+      cursor: pointer;
+      user-select: none;
+      transition:
+        border-color var(--transition-fast),
+        background var(--transition-fast);
+    }
+
+    .saved-card:hover {
+      border-color: var(--app-outline);
+      background: var(--app-surface-container-low);
+    }
+
+    .saved-card.selected {
+      border-color: var(--app-primary);
+      background: var(--app-primary-container);
+    }
+
+    .saved-icon-pill {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-md);
+      display: grid;
+      place-items: center;
+      background: var(--app-surface-container);
+      color: var(--app-text-muted);
+      font-size: 13px;
+      flex-shrink: 0;
+      transition: all var(--transition-fast);
+    }
+
+    .saved-icon-pill.active {
+      background: var(--app-primary);
+      color: var(--app-on-primary);
+    }
+
+    .saved-card-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .saved-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--app-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .selected-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: var(--radius-full);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      background: var(--app-primary);
+      color: var(--app-on-primary);
+      flex-shrink: 0;
+    }
+
+    .saved-count {
+      font-size: 0.75rem;
+      color: var(--app-text-muted);
+    }
+
+    .saved-delete-btn {
+      color: var(--app-text-muted) !important;
+      &:hover {
+        color: var(--app-error) !important;
+      }
+    }
+
+    .drawer-divider {
+      height: 1px;
+      background: var(--app-outline-variant);
+      margin: 14px 0;
+    }
+
+    .save-inline-card {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--app-outline-variant);
+      background: var(--app-surface-container-low);
     }
 
     .filter-panel-card.in-drawer .rules-list {
@@ -724,12 +1050,172 @@ import { FilterDraft, NO_OPERAND, newFilter } from "./filters";
   `,
 })
 export class FilterPanel {
+  readonly collectionId = input("");
   readonly fields = input.required<Field[]>();
   readonly inDrawer = input(false);
+  readonly drawerOpen = input(false);
+  readonly savedFilters = model<SavedFilter[]>([]);
   readonly filters = model<FilterDraft[]>([]);
+  readonly activeSavedFilterId = model<string | null>(null);
   readonly close = output<void>();
 
   private readonly catalog = inject(FieldTypeCatalog);
+  private readonly savedApi = inject(SavedFiltersApi);
+  private readonly notify = inject(Notify);
+
+  protected readonly loadingSaved = signal(false);
+  protected readonly savingPreset = signal(false);
+  protected readonly updatingSaved = signal(false);
+  protected readonly newPresetName = signal("");
+
+  protected readonly activeSavedFilter = computed(() => {
+    const id = this.activeSavedFilterId();
+    return id ? (this.savedFilters().find((f) => f.id === id) ?? null) : null;
+  });
+
+  private wasOpen = false;
+
+  constructor() {
+    effect(() => {
+      const colId = this.collectionId();
+      const open = this.drawerOpen();
+      if (!colId) {
+        this.savedFilters.set([]);
+        this.wasOpen = open;
+        return;
+      }
+      if ((open && !this.wasOpen) || untracked(() => this.savedFilters().length === 0)) {
+        untracked(() => this.loadSavedFilters(colId));
+      }
+      this.wasOpen = open;
+    });
+  }
+
+  protected async loadSavedFilters(colId: string): Promise<void> {
+    if (this.savedFilters().length === 0) {
+      this.loadingSaved.set(true);
+    }
+    try {
+      const list = await this.savedApi.list(colId);
+      if (this.collectionId() === colId) {
+        this.savedFilters.set(list);
+      }
+    } catch (err) {
+      this.notify.error(problemMessage(err, "Could not load saved filters."));
+    } finally {
+      this.loadingSaved.set(false);
+    }
+  }
+
+  protected savedFilterCount(sf: SavedFilter): number {
+    try {
+      const arr = JSON.parse(sf.filtersJson);
+      return Array.isArray(arr) ? arr.length : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  protected toggleSavedFilter(sf: SavedFilter): void {
+    if (this.activeSavedFilterId() === sf.id) {
+      this.clearAll();
+      return;
+    }
+    try {
+      const apiFilters: ApiFilter[] = JSON.parse(sf.filtersJson);
+      const drafts: FilterDraft[] = apiFilters.map((f) => ({
+        id: crypto.randomUUID(),
+        fieldId: f.fieldId,
+        op: f.operator,
+        value: f.value ?? null,
+        value2: f.value2 ?? null,
+      }));
+      this.filters.set(drafts);
+      this.activeSavedFilterId.set(sf.id);
+    } catch {
+      this.notify.error("Could not parse this saved filter.");
+    }
+  }
+
+  protected async saveAsNewFilter(): Promise<void> {
+    const colId = this.collectionId();
+    const name = this.newPresetName().trim();
+    if (!colId || !name) return;
+
+    this.savingPreset.set(true);
+    try {
+      const created = await this.savedApi.create(colId, {
+        name,
+        filtersJson: this.serializeFilters(),
+      });
+      this.savedFilters.update((list) =>
+        [...list, created].sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      this.activeSavedFilterId.set(created.id);
+      this.newPresetName.set("");
+      this.notify.info(`Filter "${name}" saved.`);
+    } catch (err) {
+      this.notify.error(problemMessage(err, "Could not save filter."));
+    } finally {
+      this.savingPreset.set(false);
+    }
+  }
+
+  protected async updateActiveSavedFilter(sf: SavedFilter): Promise<void> {
+    const colId = this.collectionId();
+    if (!colId) return;
+
+    this.updatingSaved.set(true);
+    try {
+      const updated = await this.savedApi.updateById(colId, sf.id, {
+        name: sf.name,
+        filtersJson: this.serializeFilters(),
+      });
+      this.savedFilters.update((list) =>
+        list.map((f) => (f.id === updated.id ? updated : f)),
+      );
+      this.notify.info(`"${sf.name}" updated.`);
+    } catch (err) {
+      this.notify.error(problemMessage(err, "Could not update filter."));
+    } finally {
+      this.updatingSaved.set(false);
+    }
+  }
+
+  protected async deleteSavedFilter(sf: SavedFilter): Promise<void> {
+    const colId = this.collectionId();
+    if (!colId) return;
+
+    try {
+      await this.savedApi.delete(colId, sf.id);
+      this.savedFilters.update((list) => list.filter((f) => f.id !== sf.id));
+      if (this.activeSavedFilterId() === sf.id) {
+        this.clearAll();
+      }
+      this.notify.info(`"${sf.name}" deleted.`);
+    } catch (err) {
+      this.notify.error(problemMessage(err, "Could not delete filter."));
+    }
+  }
+
+  protected clearAll(): void {
+    this.filters.set([]);
+    this.activeSavedFilterId.set(null);
+  }
+
+  private serializeFilters(): string {
+    const apiFilters = this.filters()
+      .filter((d) => d.fieldId && d.op)
+      .map(
+        (d): ApiFilter => ({
+          fieldId: d.fieldId!,
+          operator: d.op!,
+          value: d.value ?? undefined,
+          value2: d.value2 ?? undefined,
+        }),
+      );
+    return JSON.stringify(apiFilters);
+  }
 
   protected fieldOf(row: FilterDraft): Field | undefined {
     return this.fields().find((f) => f.id === row.fieldId);
