@@ -6,7 +6,7 @@ import {
 import { inject } from "@angular/core";
 import { catchError, from, switchMap, throwError } from "rxjs";
 import { AuthService } from "./auth.service";
-import { environment } from "../../environments/environment.production";
+import { environment } from "../../environments/environment";
 
 const ANONYMOUS = /^\/api\/(auth\/(login|register|refresh|logout|forgot-password|reset-password)|meta\/)/;
 

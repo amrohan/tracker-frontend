@@ -721,6 +721,7 @@ export class CollectionBuilder {
       reference: "link",
       multiReference: "share-alt",
       url: "global",
+      formula: "bar-chart",
     };
     return map[t] || "file";
   }

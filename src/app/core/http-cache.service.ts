@@ -1,7 +1,7 @@
 import { HttpRequest, HttpResponse, HttpEvent } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { environment } from '../../environments/environment.production';
+import { environment } from '../../environments/environment';
 
 export interface CacheEntry {
   response: HttpResponse<unknown>;

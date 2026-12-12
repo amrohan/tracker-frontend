@@ -44,7 +44,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
                   [class.num-col]="isNumeric(f)"
                 >
                   <div class="header-cell-content" [class.num-header]="isNumeric(f)">
-                    @if (catalog.sortable(f.type)) {
+                    @if (catalog.sortableFor(f)) {
                       <button
                         type="button"
                         class="sort"

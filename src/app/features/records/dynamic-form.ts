@@ -209,6 +209,7 @@ export class DynamicForm {
     const errors: Record<string, string> = {};
     const values = this.values();
     for (const f of this.fields()) {
+      if (f.type === "formula") continue;
       const v = values[f.key];
       if (isEmpty(v)) {
         if (f.required && f.type !== "boolean")
@@ -258,8 +259,10 @@ export class DynamicForm {
 
     const out: Record<string, unknown> = {};
     const values = this.values();
-    for (const f of this.fields())
+    for (const f of this.fields()) {
+      if (f.type === "formula") continue;
       out[f.key] = isEmpty(values[f.key]) ? null : values[f.key]; // null clears a value on PATCH
+    }
     this.submitted.emit(out);
   }
 }

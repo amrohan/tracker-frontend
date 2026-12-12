@@ -940,7 +940,7 @@ export class ImportPage {
 
   protected isDateLike(c: ColumnMap): boolean {
     const f = this.fieldOf(c);
-    const kind = f ? this.catalog.kind(f.type) : undefined;
+    const kind = f && f.type !== "formula" ? this.catalog.kind(f.type) : undefined;
     return kind === "date" || kind === "dateTime";
   }
 

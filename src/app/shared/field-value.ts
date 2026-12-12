@@ -368,6 +368,19 @@ export class FieldValue {
         return formatDate(String(v));
       case "dateTime":
         return formatDateTime(String(v));
+      case "formula":
+        switch (f.config.formulaResultType) {
+          case "number":
+            return formatNumber(Number(v));
+          case "date":
+            return formatDate(String(v));
+          case "dateTime":
+            return formatDateTime(String(v));
+          case "boolean":
+            return v === true ? "Yes" : "No";
+          default:
+            return String(v);
+        }
       case "richText":
         return richTextToPlainText(v);
       default:

@@ -8,6 +8,9 @@ import { NzSelectModule } from "ng-zorro-antd/select";
 import { NzSwitchModule } from "ng-zorro-antd/switch";
 import {
   currencySymbol,
+  formatDate,
+  formatDateTime,
+  formatNumber,
   fromLocalInput,
   parseIsoDate,
   toIsoDate,
@@ -48,6 +51,18 @@ import { RichTextEditor } from "../../shared/rich-text-editor";
               (input)="setText($event)"
               [placeholder]="field().name"
             />
+            @if (field().description) {
+              <span class="muted hint">{{ field().description }}</span>
+            }
+          </div>
+        }
+        @case ("formula") {
+          <div class="field-item">
+            <label class="field-label">
+              <nz-icon [nzType]="typeIcon(field().type)" class="type-icon" />
+              <span>{{ label() }}</span>
+            </label>
+            <output class="formula-value">{{ formulaText() }}</output>
             @if (field().description) {
               <span class="muted hint">{{ field().description }}</span>
             }
@@ -356,6 +371,12 @@ import { RichTextEditor } from "../../shared/rich-text-editor";
       font-size: 0.8rem;
       color: var(--app-error, #ff4d4f);
     }
+    .formula-value {
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      color: var(--app-text-secondary);
+    }
   `,
 })
 export class DynamicField {
@@ -400,6 +421,17 @@ export class DynamicField {
     const v = this.value();
     return typeof v === "string" && v ? toLocalInput(v) : "";
   });
+  protected readonly formulaText = computed(() => {
+    const value = this.value();
+    if (value === null || value === undefined) return "—";
+    switch (this.field().config.formulaResultType) {
+      case "number": return formatNumber(Number(value));
+      case "boolean": return value === true ? "Yes" : "No";
+      case "date": return formatDate(String(value));
+      case "dateTime": return formatDateTime(String(value));
+      default: return String(value);
+    }
+  });
 
   protected typeIcon(type: FieldType): string {
     const map: Record<FieldType, string> = {
@@ -417,6 +449,7 @@ export class DynamicField {
       reference: "link",
       multiReference: "share-alt",
       url: "global",
+      formula: "bar-chart",
     };
     return map[type] || "file";
   }

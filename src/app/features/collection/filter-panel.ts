@@ -1223,12 +1223,12 @@ export class FilterPanel {
 
   protected kind(row: FilterDraft): ValueKind | undefined {
     const f = this.fieldOf(row);
-    return f ? this.catalog.kind(f.type) : undefined;
+    return f ? this.catalog.kindFor(f) : undefined;
   }
 
   protected operators(row: FilterDraft): FilterOperator[] {
     const f = this.fieldOf(row);
-    return f ? this.catalog.operators(f.type) : [];
+    return f ? this.catalog.operatorsFor(f) : [];
   }
 
   protected opLabel(op: FilterOperator): string {
@@ -1245,7 +1245,7 @@ export class FilterPanel {
 
   protected add(): void {
     const first = this.fields()[0];
-    const op = first ? (this.catalog.operators(first.type)[0] ?? null) : null;
+    const op = first ? (this.catalog.operatorsFor(first)[0] ?? null) : null;
     this.filters.update((l) => [...l, newFilter(first?.id ?? null, op)]);
   }
 
@@ -1263,7 +1263,7 @@ export class FilterPanel {
     const f = this.fields().find((x) => x.id === fieldId);
     this.patch(i, {
       fieldId,
-      op: f ? (this.catalog.operators(f.type)[0] ?? null) : null,
+      op: f ? (this.catalog.operatorsFor(f)[0] ?? null) : null,
       value: null,
       value2: null,
     });

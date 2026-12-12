@@ -12,7 +12,9 @@ export type FieldType =
   | "rating"
   | "reference"
   | "multiReference"
-  | "url";
+  | "url"
+  | "formula";
+export type FormulaResultType = "number" | "text" | "boolean" | "date" | "dateTime";
 export type AggregationType =
   | "none"
   | "count"
@@ -70,6 +72,8 @@ export interface FieldConfig {
   max?: number | null;
   placeholder?: string | null;
   defaultValue?: unknown;
+  formula?: string | null;
+  formulaResultType?: FormulaResultType | null;
 }
 
 export interface Field {

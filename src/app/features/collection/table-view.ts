@@ -435,7 +435,7 @@ export class TableView {
     this.columns().slice(1),
   );
   protected readonly sortableColumns = computed<Field[]>(() =>
-    this.columns().filter((f) => this.catalog.sortable(f.type)),
+    this.columns().filter((f) => this.catalog.sortableFor(f)),
   );
   protected readonly sortField = computed<Field | null>(() => {
     const id = this.sortBy();

@@ -29,6 +29,7 @@ import {
   AggregationType,
   CollectionSummary,
   FieldConfig,
+  FormulaResultType,
   FieldType,
 } from "../../core/models";
 import { RichTextEditor } from "../../shared/rich-text-editor";
@@ -201,8 +202,42 @@ import { FieldDraft } from "./field-draft";
             }
           }
 
+          @if (field().type === "formula") {
+            <div class="form-group full">
+              <label class="form-label">Result type</label>
+              <nz-select
+                class="full"
+                [ngModel]="field().config.formulaResultType ?? 'number'"
+                (ngModelChange)="changeFormulaResultType($event)"
+              >
+                <nz-option nzValue="number" nzLabel="Number" />
+                <nz-option nzValue="text" nzLabel="Text" />
+                <nz-option nzValue="boolean" nzLabel="Boolean" />
+                <nz-option nzValue="date" nzLabel="Date" />
+                <nz-option nzValue="dateTime" nzLabel="Date & time" />
+              </nz-select>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Formula</label>
+              <textarea
+                nz-input
+                rows="3"
+                maxlength="2000"
+                [value]="field().config.formula ?? ''"
+                (input)="patchConfig({ formula: text($event) })"
+                placeholder="Example: &#123;Amount&#125; * 1.1"
+              ></textarea>
+              <span class="hint">
+                Use &#123;Field Name&#125; to reference a field. Supports
+                arithmetic, comparisons, IF, SUM, AVERAGE, MIN, MAX, text
+                functions, TODAY, NOW, date parts, DATEADD, and DATEDIFF.
+                Formula fields are read-only.
+              </span>
+            </div>
+          }
+
           <div class="toggles">
-            @if (field().type !== "boolean") {
+            @if (field().type !== "boolean" && field().type !== "formula") {
               <label class="toggle-item">
                 <nz-switch
                   [ngModel]="field().required"
@@ -218,6 +253,7 @@ import { FieldDraft } from "./field-draft";
               />
               <span>Show as a table column</span>
             </label>
+            @if (field().type !== "formula") {
             <label class="toggle-item">
               <nz-switch
                 [ngModel]="field().isTitle"
@@ -225,6 +261,7 @@ import { FieldDraft } from "./field-draft";
               />
               <span>Use as the record title</span>
             </label>
+            }
           </div>
 
           <div class="form-group agg">
@@ -453,7 +490,7 @@ export class FieldEditor {
 
   protected readonly isNew = computed(() => !this.field().id);
   protected readonly aggregations = computed<AggregationType[]>(() =>
-    this.catalog.aggregations(this.field().type).filter((a) => a !== "none"),
+    this.catalog.aggregationsFor(this.field()).filter((a) => a !== "none"),
   );
   protected readonly typeChoices = computed<FieldType[]>(() => {
     const all = this.catalog.types().map((t) => t.type);
@@ -488,6 +525,7 @@ export class FieldEditor {
       reference: "link",
       multiReference: "share-alt",
       url: "global",
+      formula: "bar-chart",
     };
     return map[t] || "file";
   }
@@ -514,13 +552,29 @@ export class FieldEditor {
     this.field.update((f) => ({ ...f, config: { ...f.config, ...p } }));
   }
 
+  protected changeFormulaResultType(resultType: FormulaResultType): void {
+    const current = this.field();
+    this.patchConfig({ formulaResultType: resultType });
+    const supported = this.catalog.aggregationsFor({
+      ...current,
+      config: { ...current.config, formulaResultType: resultType },
+    });
+    if (current.aggregation !== "none" && !supported.includes(current.aggregation))
+      this.patch({ aggregation: "none" });
+  }
+
   protected changeType(type: FieldType): void {
     const supported = this.catalog.aggregations(type);
     const keep = supported.includes(this.field().aggregation)
       ? this.field().aggregation
       : "none";
     this.optionsText.set("");
-    this.patch({ type, config: defaultConfig(type), aggregation: keep });
+    this.patch({
+      type,
+      config: defaultConfig(type),
+      aggregation: keep,
+      ...(type === "formula" ? { required: false, isTitle: false } : {}),
+    });
   }
 
   protected onOptions(e: Event): void {

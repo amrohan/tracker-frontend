@@ -51,6 +51,11 @@ function cleanConfig(d: FieldDraft): FieldConfig {
         placeholder: c.placeholder?.trim() || null,
         defaultValue: isEmptyRichText(c.defaultValue) ? null : c.defaultValue,
       };
+    case 'formula':
+      return {
+        formula: c.formula?.trim() ?? '',
+        formulaResultType: c.formulaResultType ?? 'number',
+      };
     default:
       return {};
   }
@@ -91,6 +96,8 @@ function normalize(c: FieldConfig): FieldConfig {
   if (c.max !== null && c.max !== undefined) out.max = c.max;
   if (c.placeholder?.trim()) out.placeholder = c.placeholder.trim();
   if (!isEmptyRichText(c.defaultValue)) out.defaultValue = c.defaultValue;
+  if (c.formula?.trim()) out.formula = c.formula.trim();
+  if (c.formulaResultType) out.formulaResultType = c.formulaResultType;
   return out;
 }
 
@@ -107,6 +114,9 @@ export function validateDrafts(drafts: FieldDraft[]): string[] {
     }
     if ((d.type === 'reference' || d.type === 'multiReference') && !d.config.targetCollectionId) {
       problems.push(`${label} needs a collection to point to.`);
+    }
+    if (d.type === 'formula' && !d.config.formula?.trim()) {
+      problems.push(`${label} needs a formula.`);
     }
     if (d.config.min != null && d.config.max != null && d.config.min > d.config.max) {
       problems.push(`${label}: minimum is greater than maximum.`);

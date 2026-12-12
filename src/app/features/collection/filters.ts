@@ -22,7 +22,7 @@ export function toApiFilters(drafts: FilterDraft[], fieldsById: Map<string, Fiel
   for (const d of drafts) {
     if (!d.fieldId || !d.op) continue;
     const field = fieldsById.get(d.fieldId);
-    const kind = field ? catalog.kind(field.type) : undefined;
+    const kind = field ? catalog.kindFor(field) : undefined;
     if (!field || !kind) continue;
 
     if (NO_OPERAND.includes(d.op)) {
