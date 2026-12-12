@@ -24,7 +24,9 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
       >
         <!-- Page Header -->
         <header class="mb-5">
-          <h1 class="m-0 text-xl md:text-2xl font-bold tracking-tight text-text">
+          <h1
+            class="m-0 text-xl md:text-2xl font-bold tracking-tight text-text"
+          >
             Settings
           </h1>
           <p class="m-0 mt-1 text-sm text-text-muted">
@@ -41,17 +43,20 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
             <div class="flex items-center justify-between gap-4 flex-wrap">
               <div class="flex items-center gap-3.5 min-w-0">
                 <nz-avatar
+                  nzSize="large"
                   [nzText]="initials()"
-                  class="size-11! text-sm! font-bold! bg-primary! text-on-primary! shrink-0"
+                  class="font-bold! bg-primary! text-on-primary! shrink-0"
                 />
-                <div class="min-w-0">
+                <div class="min-w-0 pt-4">
                   <h2
                     id="account-h"
                     class="text-base font-semibold text-text m-0 truncate"
                   >
                     {{ u.displayName || "User" }}
                   </h2>
-                  <p class="text-xs sm:text-sm text-text-muted m-0 mt-0.5 truncate">
+                  <p
+                    class="text-xs sm:text-sm text-text-muted m-0 mt-0.5 truncate"
+                  >
                     {{ u.email }}
                   </p>
                 </div>
@@ -78,10 +83,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
           aria-labelledby="appearance-h"
         >
           <div class="mb-3.5">
-            <h2
-              id="appearance-h"
-              class="m-0 text-base font-semibold text-text"
-            >
+            <h2 id="appearance-h" class="m-0 text-base font-semibold text-text">
               Interface Theme
             </h2>
             <p class="m-0 mt-0.5 text-xs sm:text-sm text-text-muted">
@@ -116,7 +118,8 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
               Accent Palette
             </h2>
             <p class="m-0 mt-0.5 text-xs sm:text-sm text-text-muted">
-              Select an accent color for active buttons, badges, links and highlights.
+              Select an accent color for active buttons, badges, links and
+              highlights.
             </p>
           </div>
 
