@@ -109,6 +109,22 @@ API_URL=https://api.example.com npm run build:prod
 | `npm run build:prod` | `node set-env.js && ng build --configuration production` | Generates `environment.production.ts` and builds the production PWA bundle into `dist/` |
 | Type check | `npx tsc --noEmit` | Runs TypeScript type checking without emitting build artifacts |
 
+## Frontend update notifications
+
+The Angular service worker is registered only in production builds. The app checks
+for a new worker version at startup, every five minutes, and when a hidden tab
+becomes visible. When Angular reports a ready version, a non-blocking notification
+lets the user update immediately or continue using the current version. Updating
+activates the new worker before reloading the page.
+
+Deployments must publish `index.html`, `ngsw.json`, and `ngsw-worker.js` together
+with the matching fingerprinted assets. Configure the hosting layer to revalidate
+`index.html`, `ngsw.json`, and `ngsw-worker.js` on each use (for example,
+`Cache-Control: no-cache, must-revalidate`). Fingerprinted JavaScript and CSS can
+use long-lived immutable caching (for example,
+`Cache-Control: public, max-age=31536000, immutable`). These are hosting settings;
+the Angular service worker's normal offline asset caching should remain enabled.
+
 ## Routing Overview
 
 | Path | Access | Description |
