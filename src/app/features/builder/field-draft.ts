@@ -56,6 +56,17 @@ function cleanConfig(d: FieldDraft): FieldConfig {
         formula: c.formula?.trim() ?? '',
         formulaResultType: c.formulaResultType ?? 'number',
       };
+    case 'lookup':
+      return {
+        relationFieldName: c.relationFieldName ?? '',
+        targetFieldKey: c.targetFieldKey ?? '',
+      };
+    case 'rollup':
+      return {
+        relationFieldName: c.relationFieldName ?? '',
+        targetFieldKey: c.targetFieldKey ?? '',
+        rollupAggregation: c.rollupAggregation ?? 'count',
+      };
     default:
       return {};
   }
@@ -98,6 +109,9 @@ function normalize(c: FieldConfig): FieldConfig {
   if (!isEmptyRichText(c.defaultValue)) out.defaultValue = c.defaultValue;
   if (c.formula?.trim()) out.formula = c.formula.trim();
   if (c.formulaResultType) out.formulaResultType = c.formulaResultType;
+  if (c.relationFieldName) out.relationFieldName = c.relationFieldName;
+  if (c.targetFieldKey) out.targetFieldKey = c.targetFieldKey;
+  if (c.rollupAggregation) out.rollupAggregation = c.rollupAggregation;
   return out;
 }
 
@@ -117,6 +131,10 @@ export function validateDrafts(drafts: FieldDraft[]): string[] {
     }
     if (d.type === 'formula' && !d.config.formula?.trim()) {
       problems.push(`${label} needs a formula.`);
+    }
+    if ((d.type === 'lookup' || d.type === 'rollup') &&
+        (!d.config.relationFieldName || !d.config.targetFieldKey)) {
+      problems.push(`${label} needs a reference field and a target field.`);
     }
     if (d.config.min != null && d.config.max != null && d.config.min > d.config.max) {
       problems.push(`${label}: minimum is greater than maximum.`);

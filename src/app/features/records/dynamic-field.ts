@@ -68,6 +68,30 @@ import { RichTextEditor } from "../../shared/rich-text-editor";
             }
           </div>
         }
+        @case ("lookup") {
+          <div class="field-item">
+            <label class="field-label">
+              <nz-icon [nzType]="typeIcon(field().type)" class="type-icon" />
+              <span>{{ label() }}</span>
+            </label>
+            <output class="formula-value">{{ computedText() }}</output>
+            @if (field().description) {
+              <span class="muted hint">{{ field().description }}</span>
+            }
+          </div>
+        }
+        @case ("rollup") {
+          <div class="field-item">
+            <label class="field-label">
+              <nz-icon [nzType]="typeIcon(field().type)" class="type-icon" />
+              <span>{{ label() }}</span>
+            </label>
+            <output class="formula-value">{{ computedText() }}</output>
+            @if (field().description) {
+              <span class="muted hint">{{ field().description }}</span>
+            }
+          </div>
+        }
         @case ("url") {
           <div class="field-item">
             <label class="field-label">
@@ -432,6 +456,18 @@ export class DynamicField {
       default: return String(value);
     }
   });
+  protected readonly computedText = computed(() => {
+    const value = this.value();
+    if (value === null || value === undefined) return "—";
+    if (Array.isArray(value)) return value.map(String).join(", ");
+    switch (this.field().config.computedValueKind) {
+      case "number": return formatNumber(Number(value));
+      case "boolean": return value === true ? "Yes" : "No";
+      case "date": return formatDate(String(value));
+      case "dateTime": return formatDateTime(String(value));
+      default: return String(value);
+    }
+  });
 
   protected typeIcon(type: FieldType): string {
     const map: Record<FieldType, string> = {
@@ -450,6 +486,8 @@ export class DynamicField {
       multiReference: "share-alt",
       url: "global",
       formula: "bar-chart",
+      lookup: "search",
+      rollup: "bar-chart",
     };
     return map[type] || "file";
   }

@@ -215,7 +215,7 @@ interface ColumnMap {
                               nzLabel="— Skip this column —"
                             />
 
-                            @for (f of ctx.fields(); track f.id) {
+                            @for (f of importableFields(); track f.id) {
                               <nz-option
                                 [nzValue]="f.id"
                                 [nzLabel]="f.name"
@@ -694,6 +694,9 @@ export class ImportPage {
   readonly id = input.required<string>();
 
   protected readonly ctx = bindCollectionId(this.id);
+  protected readonly importableFields = computed(() =>
+    this.ctx.fields().filter((f) => !["formula", "lookup", "rollup"].includes(f.type)),
+  );
   private readonly api = inject(ImportApi);
   private readonly catalog = inject(FieldTypeCatalog);
   private readonly notify = inject(Notify);
@@ -903,7 +906,7 @@ export class ImportPage {
   // ============================================================
 
   private buildColumns(sheet: Sheet): ColumnMap[] {
-    const suggested = suggestMapping(sheet.headers, this.ctx.fields());
+    const suggested = suggestMapping(sheet.headers, this.importableFields());
 
     return sheet.headers.map((header, index) => {
       const values = sheet.rows

@@ -13,7 +13,9 @@ export type FieldType =
   | "reference"
   | "multiReference"
   | "url"
-  | "formula";
+  | "formula"
+  | "lookup"
+  | "rollup";
 export type FormulaResultType = "number" | "text" | "boolean" | "date" | "dateTime";
 export type AggregationType =
   | "none"
@@ -74,6 +76,12 @@ export interface FieldConfig {
   defaultValue?: unknown;
   formula?: string | null;
   formulaResultType?: FormulaResultType | null;
+  relationFieldName?: string | null;
+  targetFieldKey?: string | null;
+  rollupAggregation?: AggregationType | null;
+  targetFieldType?: FieldType | null;
+  computedValueKind?: ValueKind | null;
+  relationIsMultiple?: boolean | null;
 }
 
 export interface Field {

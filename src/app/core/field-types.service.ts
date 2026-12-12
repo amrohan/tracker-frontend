@@ -22,6 +22,11 @@ export class FieldTypeCatalog {
   info(type: FieldType): FieldTypeInfo | undefined { return this.byType().get(type); }
   kind(type: FieldType): ValueKind | undefined { return this.info(type)?.kind; }
   kindFor(field: Pick<Field, 'type' | 'config'>): ValueKind | undefined {
+    if (field.type === 'lookup' || field.type === 'rollup') {
+      if (field.type === 'rollup' && field.config.rollupAggregation === 'count') return 'number';
+      return field.config.computedValueKind ?? (field.type === 'lookup' && field.config.relationIsMultiple
+        ? 'multiChoice' : undefined);
+    }
     if (field.type !== 'formula') return this.kind(field.type);
     switch (field.config.formulaResultType) {
       case 'text': return 'text';
@@ -38,12 +43,21 @@ export class FieldTypeCatalog {
   }
   aggregations(type: FieldType): AggregationType[] { return this.info(type)?.aggregations ?? []; }
   aggregationsFor(field: Pick<Field, 'type' | 'config'>): AggregationType[] {
+    if (field.type === 'lookup' || field.type === 'rollup') {
+      const kind = this.kindFor(field);
+      if (kind === 'number') return ['count', 'sum', 'average', 'min', 'max'];
+      if (kind === 'date' || kind === 'dateTime') return ['count', 'min', 'max'];
+      return ['count'];
+    }
     if (field.type !== 'formula') return this.aggregations(field.type);
     return field.config.formulaResultType === 'number' ? this.aggregations(field.type) : ['count'];
   }
   sortable(type: FieldType): boolean { return this.info(type)?.sortable ?? false; }
   sortableFor(field: Pick<Field, 'type' | 'config'>): boolean {
-    return field.type === 'formula' || this.sortable(field.type);
+    if (field.type === 'formula') return true;
+    if (field.type === 'lookup' || field.type === 'rollup')
+      return this.kindFor(field) !== 'multiChoice' && this.kindFor(field) !== undefined;
+    return this.sortable(field.type);
   }
   convertibleTo(type: FieldType): FieldType[] { return this.info(type)?.convertibleTo ?? []; }
 

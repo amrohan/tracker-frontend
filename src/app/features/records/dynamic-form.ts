@@ -22,6 +22,10 @@ function isEmpty(v: unknown): boolean {
   );
 }
 
+function isComputedField(type: Field["type"]): boolean {
+  return type === "formula" || type === "lookup" || type === "rollup";
+}
+
 function buildInitial(
   fields: Field[],
   initial: Record<string, unknown> | null,
@@ -209,7 +213,7 @@ export class DynamicForm {
     const errors: Record<string, string> = {};
     const values = this.values();
     for (const f of this.fields()) {
-      if (f.type === "formula") continue;
+      if (isComputedField(f.type)) continue;
       const v = values[f.key];
       if (isEmpty(v)) {
         if (f.required && f.type !== "boolean")
@@ -260,7 +264,7 @@ export class DynamicForm {
     const out: Record<string, unknown> = {};
     const values = this.values();
     for (const f of this.fields()) {
-      if (f.type === "formula") continue;
+      if (isComputedField(f.type)) continue;
       out[f.key] = isEmpty(values[f.key]) ? null : values[f.key]; // null clears a value on PATCH
     }
     this.submitted.emit(out);

@@ -1,5 +1,6 @@
 import { CdkDragHandle } from "@angular/cdk/drag-drop";
 import { NgTemplateOutlet } from "@angular/common";
+import { httpResource } from "@angular/common/http";
 import {
   Component,
   computed,
@@ -27,6 +28,7 @@ import {
 } from "../../core/labels";
 import {
   AggregationType,
+  CollectionDetail,
   CollectionSummary,
   FieldConfig,
   FormulaResultType,
@@ -144,6 +146,24 @@ import { FieldDraft } from "./field-draft";
             @case ("multiReference") {
               <ng-container *ngTemplateOutlet="targetTpl" />
             }
+            @case ("lookup") {
+              <ng-container *ngTemplateOutlet="relationTpl" />
+            }
+            @case ("rollup") {
+              <ng-container *ngTemplateOutlet="relationTpl" />
+              <div class="form-group">
+                <label class="form-label">Rollup calculation</label>
+                <nz-select
+                  class="full"
+                  [ngModel]="field().config.rollupAggregation ?? 'count'"
+                  (ngModelChange)="patchConfig({ rollupAggregation: $event })"
+                >
+                  @for (a of rollupChoices(); track a) {
+                    <nz-option [nzValue]="a" [nzLabel]="aggLabel(a)" />
+                  }
+                </nz-select>
+              </div>
+            }
             @case ("currency") {
               <div class="grid">
                 <div class="form-group">
@@ -237,7 +257,7 @@ import { FieldDraft } from "./field-draft";
           }
 
           <div class="toggles">
-            @if (field().type !== "boolean" && field().type !== "formula") {
+            @if (!isComputed()) {
               <label class="toggle-item">
                 <nz-switch
                   [ngModel]="field().required"
@@ -253,7 +273,7 @@ import { FieldDraft } from "./field-draft";
               />
               <span>Show as a table column</span>
             </label>
-            @if (field().type !== "formula") {
+            @if (!isComputed()) {
             <label class="toggle-item">
               <nz-switch
                 [ngModel]="field().isTitle"
@@ -353,6 +373,41 @@ import { FieldDraft } from "./field-draft";
             >Create the collection you want to reference first.</span
           >
         }
+      </div>
+    </ng-template>
+
+    <ng-template #relationTpl>
+      <div class="grid">
+        <div class="form-group">
+          <label class="form-label">Reference field</label>
+          <nz-select
+            class="full"
+            [ngModel]="field().config.relationFieldName ?? null"
+            (ngModelChange)="changeRelation($event)"
+            nzPlaceHolder="Select a reference field"
+          >
+            @for (relation of referenceFields(); track relation.cid) {
+              <nz-option [nzValue]="relation.name" [nzLabel]="relation.name + ' (' + label(relation.type) + ')'" />
+            }
+          </nz-select>
+          @if (referenceFields().length === 0) {
+            <span class="hint">Add a reference or multi-reference field first.</span>
+          }
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target field</label>
+          <nz-select
+            class="full"
+            [ngModel]="field().config.targetFieldKey ?? null"
+            [nzDisabled]="!field().config.relationFieldName"
+            (ngModelChange)="changeTarget($event)"
+            nzPlaceHolder="Select a field from the referenced collection"
+          >
+            @for (target of targetFields(); track target.key) {
+              <nz-option [nzValue]="target.key" [nzLabel]="target.name + ' (' + label(target.type) + ')'" />
+            }
+          </nz-select>
+        </div>
       </div>
     </ng-template>
 
@@ -476,6 +531,7 @@ import { FieldDraft } from "./field-draft";
 export class FieldEditor {
   readonly field = model.required<FieldDraft>();
   readonly collections = input.required<CollectionSummary[]>();
+  readonly availableFields = input.required<FieldDraft[]>();
   readonly index = input.required<number>();
   readonly count = input.required<number>();
   readonly removed = output<void>();
@@ -483,6 +539,14 @@ export class FieldEditor {
   readonly moveDown = output<void>();
 
   private readonly catalog = inject(FieldTypeCatalog);
+  protected readonly targetCollection = httpResource<CollectionDetail>(() => {
+    const relationName = this.field().config.relationFieldName;
+    const relation = this.availableFields().find(
+      (item) => item.name === relationName && (item.type === "reference" || item.type === "multiReference"),
+    );
+    const collectionId = relation?.config.targetCollectionId;
+    return collectionId ? `/api/collections/${collectionId}` : undefined;
+  });
   protected readonly currencies = CURRENCIES;
   protected readonly scale = [3, 4, 5, 6, 7, 8, 9, 10];
   protected readonly optionsText = signal("");
@@ -492,6 +556,23 @@ export class FieldEditor {
   protected readonly aggregations = computed<AggregationType[]>(() =>
     this.catalog.aggregationsFor(this.field()).filter((a) => a !== "none"),
   );
+  protected readonly referenceFields = computed(() =>
+    this.availableFields().filter((item) => item.type === "reference" || item.type === "multiReference"),
+  );
+  protected readonly targetFields = computed(() =>
+    (this.targetCollection.value()?.fields ?? []).filter((item) =>
+      ["text", "longText", "richText", "number", "currency", "date", "dateTime", "boolean", "select", "url", "rating"].includes(item.type),
+    ),
+  );
+  protected readonly rollupChoices = computed<AggregationType[]>(() => {
+    const target = this.targetFields().find((item) => item.key === this.field().config.targetFieldKey);
+    if (!target) return ["count"];
+    if (["number", "currency", "rating"].includes(target.type))
+      return ["count", "sum", "average", "min", "max"];
+    if (target.type === "date" || target.type === "dateTime")
+      return ["count", "min", "max"];
+    return ["count"];
+  });
   protected readonly typeChoices = computed<FieldType[]>(() => {
     const all = this.catalog.types().map((t) => t.type);
     if (this.isNew())
@@ -526,6 +607,8 @@ export class FieldEditor {
       multiReference: "share-alt",
       url: "global",
       formula: "bar-chart",
+      lookup: "search",
+      rollup: "bar-chart",
     };
     return map[t] || "file";
   }
@@ -563,6 +646,51 @@ export class FieldEditor {
       this.patch({ aggregation: "none" });
   }
 
+  protected isComputed(): boolean {
+    const type = this.field().type;
+    return type === "formula" || type === "lookup" || type === "rollup";
+  }
+
+  protected changeRelation(name: string): void {
+    this.patchConfig({
+      relationFieldName: name,
+      targetFieldKey: null,
+      targetFieldType: null,
+      computedValueKind: null,
+      relationIsMultiple: null,
+    });
+  }
+
+  protected changeTarget(key: string): void {
+    const target = this.targetFields().find((item) => item.key === key);
+    const relation = this.referenceFields().find((item) => item.name === this.field().config.relationFieldName);
+    if (!target) {
+      this.patchConfig({ targetFieldKey: key, targetFieldType: null, computedValueKind: null });
+      return;
+    }
+    const computedValueKind = ["number", "currency", "rating"].includes(target.type) ? "number"
+      : target.type === "date" ? "date"
+        : target.type === "dateTime" ? "dateTime"
+          : target.type === "boolean" ? "boolean"
+            : target.type === "select" ? "choice"
+            : this.field().type === "lookup" && relation?.type === "multiReference" ? "multiChoice" : "text";
+    const rollupAggregation = this.field().config.rollupAggregation ?? "count";
+    const validRollupAggregations = ["number", "currency", "rating"].includes(target.type)
+      ? ["count", "sum", "average", "min", "max"]
+      : target.type === "date" || target.type === "dateTime"
+        ? ["count", "min", "max"]
+        : ["count"];
+    this.patchConfig({
+      targetFieldKey: key,
+      targetFieldType: target.type,
+      computedValueKind,
+      relationIsMultiple: relation?.type === "multiReference",
+      ...(this.field().type === "rollup" && !validRollupAggregations.includes(rollupAggregation)
+        ? { rollupAggregation: "count" }
+        : {}),
+    });
+  }
+
   protected changeType(type: FieldType): void {
     const supported = this.catalog.aggregations(type);
     const keep = supported.includes(this.field().aggregation)
@@ -573,7 +701,9 @@ export class FieldEditor {
       type,
       config: defaultConfig(type),
       aggregation: keep,
-      ...(type === "formula" ? { required: false, isTitle: false } : {}),
+      ...(type === "formula" || type === "lookup" || type === "rollup"
+        ? { required: false, isTitle: false }
+        : {}),
     });
   }
 

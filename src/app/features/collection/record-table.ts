@@ -525,7 +525,7 @@ export class RecordTable {
   }
 
   protected isNumeric(f: Field): boolean {
-    return f.type === "number" || f.type === "currency";
+    return this.catalog.kindFor(f) === "number";
   }
 
   protected colWidth(fieldId: string): number | null {

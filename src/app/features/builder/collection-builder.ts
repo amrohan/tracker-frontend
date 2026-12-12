@@ -239,6 +239,7 @@ import { FieldEditor } from "./field-editor";
                   <div cdkDrag class="drag-row">
                     <app-field-editor
                       [field]="f"
+                      [availableFields]="fields()"
                       (fieldChange)="updateField(i, $event)"
                       [collections]="targets()"
                       [index]="i"
@@ -722,6 +723,8 @@ export class CollectionBuilder {
       multiReference: "share-alt",
       url: "global",
       formula: "bar-chart",
+      lookup: "search",
+      rollup: "bar-chart",
     };
     return map[t] || "file";
   }

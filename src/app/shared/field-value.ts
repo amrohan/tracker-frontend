@@ -108,6 +108,34 @@ import { RichTextViewer } from "./rich-text-viewer";
           </div>
         }
 
+        @case ("lookup") {
+          @if (field().config.relationIsMultiple) {
+            <div class="multi-value">
+              <div class="preview">
+                @for (v of visibleList(); track $index) {
+                  <nz-tag class="chip">{{ v }}</nz-tag>
+                }
+              </div>
+              @if (hasMore()) {
+                <button
+                  nz-button
+                  nzType="text"
+                  nzSize="small"
+                  class="more-button"
+                  nz-dropdown
+                  [nzDropdownMenu]="valuesMenu"
+                  (click)="$event.stopPropagation()"
+                  aria-label="Show all lookup values"
+                >
+                  <nz-icon nzType="down" />
+                </button>
+              }
+            </div>
+          } @else {
+            {{ text() }}
+          }
+        }
+
         @case ("reference") {
           @for (r of refs(); track r.id) {
             <a
@@ -189,6 +217,12 @@ import { RichTextViewer } from "./rich-text-viewer";
             <li nz-menu-item>
               {{ v }}
             </li>
+          }
+        }
+
+        @if (field().type === "lookup" && field().config.relationIsMultiple) {
+          @for (v of list(); track $index) {
+            <li nz-menu-item>{{ v }}</li>
           }
         }
 
@@ -380,6 +414,16 @@ export class FieldValue {
             return v === true ? "Yes" : "No";
           default:
             return String(v);
+        }
+      case "lookup":
+      case "rollup":
+        if (Array.isArray(v)) return v.map(String).join(", ");
+        switch (f.config.computedValueKind) {
+          case "number": return formatNumber(Number(v));
+          case "date": return formatDate(String(v));
+          case "dateTime": return formatDateTime(String(v));
+          case "boolean": return v === true ? "Yes" : "No";
+          default: return isRichTextDoc(v) ? richTextToPlainText(v) : String(v);
         }
       case "richText":
         return richTextToPlainText(v);
