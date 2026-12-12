@@ -310,4 +310,20 @@ export interface PublicRecordList {
   total: number;
   page: number;
   pageSize: number;
+  references: Record<string, RecordReference>;
+}
+
+export interface RecordShareLink {
+  id: string;
+  recordId: string;
+  token: string;
+  requiresSignIn: boolean;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface PublicRecordShare {
+  collection: PublicCollection;
+  record: PublicRecord;
+  references: Record<string, RecordReference>;
 }

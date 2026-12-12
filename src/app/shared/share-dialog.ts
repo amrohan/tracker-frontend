@@ -12,8 +12,11 @@ import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzInputModule } from "ng-zorro-antd/input";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { NzTabsModule } from "ng-zorro-antd/tabs";
+import { firstValueFrom } from "rxjs";
 import { COLOR_THEMES } from "../core/color-themes";
 import { Notify } from "../core/notify.service";
+import { RecordShareLink } from "../core/models";
+import { SharingApi } from "../core/sharing-api.service";
 import { ThemeService } from "../core/theme.service";
 import { WebShareService } from "../core/web-share.service";
 
@@ -29,6 +32,7 @@ export interface ShareDialogData {
   icon?: string;
   /** @deprecated Colors now come from the user's theme. */
   coverColor?: string;
+  recordId?: string;
   fields?: ShareField[];
   url?: string;
 }
@@ -328,26 +332,134 @@ function buildPalette(primary: string, dark: boolean): Palette {
       <nz-tab [nzTitle]="linkTitle">
         <ng-template #linkTitle> <nz-icon nzType="link" /> Link </ng-template>
 
-        <div class="flex flex-col gap-2 pt-0.5">
-          <span
-            class="text-xs font-semibold text-(--app-text-muted) uppercase tracking-wider"
-          >
-            Shareable link
-          </span>
-          <div class="flex gap-2">
-            <input
-              nz-input
-              readonly
-              [value]="shareUrl()"
-              class="rounded-lg! font-mono text-xs"
-              (click)="$any($event.target).select()"
-            />
-            <button nz-button nzType="primary" (click)="copyLink()">
-              <nz-icon [nzType]="copied() ? 'check' : 'copy'" />
-              <span>{{ copied() ? "Copied" : "Copy" }}</span>
-            </button>
+        @if (data.recordId) {
+          <div class="flex flex-col gap-3 pt-0.5">
+            <div>
+              <span
+                class="text-xs font-semibold text-(--app-text-muted) uppercase tracking-wider"
+              >
+                Who can open this record?
+              </span>
+              <p class="text-xs text-text-muted mt-1 mb-2">
+                Signed-in links grant access to this record only. Anyone-with-link
+                links do not require an account.
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  nz-button
+                  [nzType]="requiresSignIn() ? 'primary' : 'default'"
+                  [attr.aria-pressed]="requiresSignIn()"
+                  (click)="requiresSignIn.set(true)"
+                >
+                  Sign-in required
+                </button>
+                <button
+                  nz-button
+                  [nzType]="requiresSignIn() ? 'default' : 'primary'"
+                  [attr.aria-pressed]="!requiresSignIn()"
+                  (click)="requiresSignIn.set(false)"
+                >
+                  Anyone with link
+                </button>
+                <button
+                  nz-button
+                  nzType="primary"
+                  [nzLoading]="creatingRecordShareLink()"
+                  [disabled]="creatingRecordShareLink()"
+                  (click)="createRecordShareLink()"
+                >
+                  Create link
+                </button>
+              </div>
+            </div>
+
+            @if (loadingRecordShareLinks()) {
+              <p class="text-xs text-text-muted m-0">Loading existing links…</p>
+            }
+            @for (link of recordShareLinks(); track link.id) {
+              <div
+                class="flex flex-col gap-2 p-3 rounded-xl border border-outline-variant bg-surface-container"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-text">
+                    {{
+                      link.requiresSignIn
+                        ? "Sign-in required"
+                        : "Anyone with link"
+                    }}
+                  </span>
+                  <div class="flex gap-1">
+                    @if (canShare()) {
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        (click)="shareRecordLink(link)"
+                      >
+                        <nz-icon nzType="share-alt" />
+                        Share
+                      </button>
+                    }
+                    <button
+                      nz-button
+                      nzType="text"
+                      nzSize="small"
+                      nzDanger
+                      [nzLoading]="revokingRecordShareLinkId() === link.id"
+                      (click)="revokeRecordShareLink(link)"
+                    >
+                      Revoke
+                    </button>
+                  </div>
+                </div>
+                <div class="flex gap-2">
+                  <input
+                    nz-input
+                    readonly
+                    [value]="recordShareUrl(link.token)"
+                    class="rounded-lg! font-mono text-xs"
+                    (click)="$any($event.target).select()"
+                  />
+                  <button
+                    nz-button
+                    nzType="default"
+                    (click)="copyRecordShareLink(link)"
+                  >
+                    <nz-icon nzType="copy" />
+                    Copy
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              @if (!loadingRecordShareLinks()) {
+                <p class="text-xs text-text-muted m-0">
+                  No record links yet. Create one to share this record.
+                </p>
+              }
+            }
           </div>
-        </div>
+        } @else {
+          <div class="flex flex-col gap-2 pt-0.5">
+            <span
+              class="text-xs font-semibold text-(--app-text-muted) uppercase tracking-wider"
+            >
+              Shareable link
+            </span>
+            <div class="flex gap-2">
+              <input
+                nz-input
+                readonly
+                [value]="shareUrl()"
+                class="rounded-lg! font-mono text-xs"
+                (click)="$any($event.target).select()"
+              />
+              <button nz-button nzType="primary" (click)="copyLink()">
+                <nz-icon [nzType]="copied() ? 'check' : 'copy'" />
+                <span>{{ copied() ? "Copied" : "Copy" }}</span>
+              </button>
+            </div>
+          </div>
+        }
       </nz-tab>
     </nz-tabs>
 
@@ -409,15 +521,17 @@ function buildPalette(primary: string, dark: boolean): Palette {
             </button>
           }
           @case ("link") {
-            <button nz-button nzType="default" (click)="copyLink()">
-              <nz-icon [nzType]="copied() ? 'check' : 'copy'" />
-              <span>Copy link</span>
-            </button>
-            @if (canShare()) {
-              <button nz-button nzType="primary" (click)="shareNativeLink()">
-                <nz-icon nzType="share-alt" />
-                <span>Share</span>
+            @if (!data.recordId) {
+              <button nz-button nzType="default" (click)="copyLink()">
+                <nz-icon [nzType]="copied() ? 'check' : 'copy'" />
+                <span>Copy link</span>
               </button>
+              @if (canShare()) {
+                <button nz-button nzType="primary" (click)="shareNativeLink()">
+                  <nz-icon nzType="share-alt" />
+                  <span>Share</span>
+                </button>
+              }
             }
           }
         }
@@ -431,6 +545,7 @@ export class ShareDialog implements OnDestroy {
   private readonly notify = inject(Notify);
   private readonly webShare = inject(WebShareService);
   private readonly theme = inject(ThemeService);
+  private readonly sharingApi = inject(SharingApi);
 
   private static readonly FORMATS: ShareFormat[] = [
     "text",
@@ -445,6 +560,12 @@ export class ShareDialog implements OnDestroy {
   );
 
   readonly copied = signal(false);
+  readonly recordShareLinks = signal<RecordShareLink[]>([]);
+  readonly selectedRecordShareLinkId = signal<string | null>(null);
+  readonly requiresSignIn = signal(true);
+  readonly creatingRecordShareLink = signal(false);
+  readonly loadingRecordShareLinks = signal(false);
+  readonly revokingRecordShareLinkId = signal<string | null>(null);
   readonly cardImageUrl = signal<string | null>(null);
   readonly generatingImage = signal(true);
   private imageBlob: Blob | null = null;
@@ -458,10 +579,24 @@ export class ShareDialog implements OnDestroy {
 
   readonly canShare = computed(() => this.webShare.canShare());
 
+  readonly selectedRecordShareLink = computed(() => {
+    const links = this.recordShareLinks();
+    return (
+      links.find((link) => link.id === this.selectedRecordShareLinkId()) ??
+      links[0] ??
+      null
+    );
+  });
+
   readonly shareUrl = computed(
-    () =>
-      this.data.url ||
-      (typeof window !== "undefined" ? window.location.href : ""),
+    () => {
+      if (this.data.recordId) {
+        const link = this.selectedRecordShareLink();
+        return link ? this.recordShareUrl(link.token) : "";
+      }
+      return this.data.url ||
+        (typeof window !== "undefined" ? window.location.href : "");
+    },
   );
 
   // ─── Theme-driven palettes ──────────────────────────────────────────────────
@@ -504,6 +639,8 @@ export class ShareDialog implements OnDestroy {
   });
 
   constructor() {
+    if (this.data.recordId) void this.loadRecordShareLinks();
+
     // Re-render the card whenever the user's color theme or light/dark mode changes
     effect(() => {
       const palette = this.cardPalette();
@@ -533,6 +670,7 @@ export class ShareDialog implements OnDestroy {
   }
 
   async copyLink(): Promise<void> {
+    if (!this.shareUrl()) return;
     try {
       await navigator.clipboard.writeText(this.shareUrl());
       this.triggerCopied();
@@ -556,11 +694,96 @@ export class ShareDialog implements OnDestroy {
   }
 
   async shareNativeLink(): Promise<void> {
+    if (!this.shareUrl()) return;
     await this.webShare.share({
       title: this.data.title,
       text: this.data.subtitle,
       url: this.shareUrl(),
     });
+  }
+
+  recordShareUrl(token: string): string {
+    return new URL(`/record/${encodeURIComponent(token)}`, window.location.origin)
+      .toString();
+  }
+
+  async createRecordShareLink(): Promise<void> {
+    if (!this.data.recordId || this.creatingRecordShareLink()) return;
+
+    this.creatingRecordShareLink.set(true);
+    try {
+      const link = await firstValueFrom(
+        this.sharingApi.createRecordShareLink(
+          this.data.recordId,
+          this.requiresSignIn(),
+        ),
+      );
+      this.recordShareLinks.update((links) => [link, ...links]);
+      this.selectedRecordShareLinkId.set(link.id);
+      this.notify.success("Record share link created.");
+    } catch {
+      this.notify.error("Could not create a record share link.");
+    } finally {
+      this.creatingRecordShareLink.set(false);
+    }
+  }
+
+  async copyRecordShareLink(link: RecordShareLink): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.recordShareUrl(link.token));
+      this.notify.success("Record link copied.");
+    } catch {
+      this.notify.error("Failed to copy record link.");
+    }
+  }
+
+  async shareRecordLink(link: RecordShareLink): Promise<void> {
+    await this.webShare.share({
+      title: this.data.title,
+      text: this.data.subtitle,
+      url: this.recordShareUrl(link.token),
+    });
+  }
+
+  async revokeRecordShareLink(link: RecordShareLink): Promise<void> {
+    if (!this.data.recordId || this.revokingRecordShareLinkId()) return;
+
+    this.revokingRecordShareLinkId.set(link.id);
+    try {
+      await firstValueFrom(
+        this.sharingApi.deleteRecordShareLink(this.data.recordId, link.id),
+      );
+      this.recordShareLinks.update((links) =>
+        links.filter((item) => item.id !== link.id),
+      );
+      if (this.selectedRecordShareLinkId() === link.id) {
+        this.selectedRecordShareLinkId.set(null);
+      }
+      this.notify.success("Record share link revoked.");
+    } catch {
+      this.notify.error("Could not revoke the record share link.");
+    } finally {
+      this.revokingRecordShareLinkId.set(null);
+    }
+  }
+
+  private async loadRecordShareLinks(): Promise<void> {
+    const recordId = this.data.recordId;
+    if (!recordId) return;
+
+    this.loadingRecordShareLinks.set(true);
+    try {
+      const links = await firstValueFrom(
+        this.sharingApi.listRecordShareLinks(recordId),
+      );
+      const active = links.filter((link) => link.isActive);
+      this.recordShareLinks.set(active);
+      this.selectedRecordShareLinkId.set(active[0]?.id ?? null);
+    } catch {
+      this.notify.error("Could not load existing record links.");
+    } finally {
+      this.loadingRecordShareLinks.set(false);
+    }
   }
 
   // ─── Image card ─────────────────────────────────────────────────────────────

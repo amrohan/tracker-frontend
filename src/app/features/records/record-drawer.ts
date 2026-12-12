@@ -617,7 +617,7 @@ export class RecordDrawer {
         subtitle: col.name,
         icon: col.icon,
         fields: fieldsList,
-        url: window.location.href,
+        recordId: r.id,
       },
       nzFooter: null,
       nzWidth: 620,

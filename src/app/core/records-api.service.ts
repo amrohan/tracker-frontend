@@ -24,6 +24,12 @@ export class RecordsApi {
     return res;
   }
 
+  async get(recordId: string): Promise<RecordDetail> {
+    return firstValueFrom(
+      this.http.get<RecordDetail>(`/api/records/${recordId}`),
+    );
+  }
+
   async remove(recordId: string, force: boolean) {
     const res = await firstValueFrom(this.http.delete<void>(`/api/records/${recordId}`, { params: force ? { force: 'true' } : {} }));
     this.cache.invalidate(`/api/records/${recordId}`);

@@ -19,7 +19,7 @@ Angular web client for Personal Tracker, a flexible personal data-management app
 - **Filtering, Sorting & Presets:** Multi-condition filter drawer, column/field sorting, local per-collection filter/sort persistence, and backend-synced saved filter presets.
 - **Summary & Aggregations:** Dedicated collection summary view computing field counts, sums, averages, minimums, and maximums.
 - **Import & Export:** Interactive CSV/Excel column mapping and validation for bulk imports, plus filtered CSV export.
-- **Sharing & Collaboration:** Public read-only share links with optional expiry, collaborator invites with `Viewer` / `Editor` roles, and record export as text, PNG card image, print/PDF, or direct link.
+- **Sharing & Collaboration:** Public read-only collection links with optional expiry, individually revocable record links with owner-selected sign-in or anonymous access, collaborator invites with `Viewer` / `Editor` roles, and record export as text, PNG card image, print/PDF, or direct link.
 - **Theming:** Light, dark, and system appearance modes paired with 9 accent color themes (`Daybreak Blue`, `Cyan`, `Purple`, `Magenta`, `Green`, `Orange`, `Red`, `Geek Blue`, `Gold`).
 - **Authentication:** Sign in, registration, automatic JWT access-token refresh via HTTP interceptor, forgot-password flow, and password reset.
 

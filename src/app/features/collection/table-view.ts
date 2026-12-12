@@ -803,7 +803,7 @@ export class TableView {
         subtitle: col.name,
         icon: col.icon,
         fields: fieldsList,
-        url: window.location.href,
+        recordId: record.id,
       },
       nzFooter: null,
       nzWidth: 620,

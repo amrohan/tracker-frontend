@@ -46,3 +46,4 @@ export function recordLabel(
   }
   return typeof value === "string" && value ? value : fallback;
 }
+

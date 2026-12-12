@@ -8,6 +8,8 @@ import {
   InviteCollaboratorRequest,
   PublicCollection,
   PublicRecordList,
+  PublicRecordShare,
+  RecordShareLink,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -42,6 +44,28 @@ export class SharingApi {
   deleteShareLink(collectionId: string, linkId: string): Observable<void> {
     return this.http.delete<void>(
       `/api/collections/${collectionId}/share-links/${linkId}`,
+    );
+  }
+
+  listRecordShareLinks(recordId: string): Observable<RecordShareLink[]> {
+    return this.http.get<RecordShareLink[]>(
+      `/api/records/${recordId}/share-links`,
+    );
+  }
+
+  createRecordShareLink(
+    recordId: string,
+    requiresSignIn: boolean,
+  ): Observable<RecordShareLink> {
+    return this.http.post<RecordShareLink>(
+      `/api/records/${recordId}/share-links`,
+      { requiresSignIn },
+    );
+  }
+
+  deleteRecordShareLink(recordId: string, linkId: string): Observable<void> {
+    return this.http.delete<void>(
+      `/api/records/${recordId}/share-links/${linkId}`,
     );
   }
 
@@ -105,5 +129,12 @@ export class SharingApi {
       `/api/public/share/${token}/records`,
       { params: { page, pageSize } },
     );
+  }
+
+  getSharedRecord(token: string, requiresSignIn: boolean): Observable<PublicRecordShare> {
+    const url = requiresSignIn
+      ? `/api/record-share/${token}`
+      : `/api/public/record-share/${token}`;
+    return this.http.get<PublicRecordShare>(url);
   }
 }

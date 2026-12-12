@@ -12,6 +12,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: "record/:token",
+    loadComponent: () =>
+      import("./features/public-view/public-record-page").then(
+        (m) => m.PublicRecordPage,
+      ),
+  },
+  {
     path: "invite/accept",
     loadComponent: () =>
       import("./features/public-view/accept-invite-page").then(
@@ -95,6 +102,13 @@ export const routes: Routes = [
                 loadComponent: () =>
                   import("./features/collection/summary-view").then(
                     (m) => m.SummaryView,
+                  ),
+              },
+              {
+                path: "records/:recordId",
+                loadComponent: () =>
+                  import("./features/records/record-route").then(
+                    (m) => m.RecordRoute,
                   ),
               },
               {

@@ -19,6 +19,7 @@ import {
   PublicField,
   PublicRecord,
   PublicRecordList,
+  RecordReference,
 } from "../../core/models";
 import { formatDate, formatDateTime } from "../../core/format";
 import { coverBackground, fallbackBackground } from "../../core/cover-presets";
@@ -51,8 +52,8 @@ import { RichTextViewer } from "../../shared/rich-text-viewer";
       <header class="pv-topbar">
         <div class="pv-topbar-inner">
           <div class="pv-brand">
-            <span class="pv-brand-icon" aria-hidden="true">📊</span>
-            <span class="pv-brand-name">Personal Tracker</span>
+            <span class="pv-brand-icon" aria-hidden="true">▤</span>
+            <span class="pv-brand-name">Tracker</span>
           </div>
           <a nz-button nzType="default" routerLink="/login">
             <nz-icon nzType="user" />
@@ -500,10 +501,9 @@ import { RichTextViewer } from "../../shared/rich-text-viewer";
       border-bottom: 1px solid var(--app-outline-variant);
     }
     .pv-topbar-inner {
-      max-width: 1200px;
-      margin: 0 auto;
+      width: 100%;
       height: 56px;
-      padding: 0 20px;
+      padding: 0 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -511,15 +511,31 @@ import { RichTextViewer } from "../../shared/rich-text-viewer";
     .pv-brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
     .pv-brand-icon {
-      font-size: 1.3rem;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--app-primary);
+      color: var(--app-on-primary, #fff);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      flex: none;
     }
     .pv-brand-name {
       font-size: 1rem;
       font-weight: 700;
       letter-spacing: -0.01em;
+    }
+    @media (min-width: 768px) {
+      .pv-topbar-inner {
+        height: 64px;
+        padding: 0 24px;
+      }
     }
 
     .pv-main {
@@ -1131,6 +1147,9 @@ export class PublicViewPage implements OnInit {
 
   readonly loadingRecords = signal(false);
   readonly recordList = signal<PublicRecordList | null>(null);
+  readonly references = computed<Record<string, RecordReference>>(
+    () => this.recordList()?.references ?? {},
+  );
   readonly currentPage = signal(1);
   readonly pageSize = signal(25);
 
@@ -1403,6 +1422,12 @@ export class PublicViewPage implements OnInit {
       return formatDateTime(value);
     if (field.type === "multiSelect" && Array.isArray(value))
       return (value as string[]).join(", ");
+    if (field.type === "reference" && typeof value === "string")
+      return this.references()[value]?.label ?? value;
+    if (field.type === "multiReference" && Array.isArray(value))
+      return (value as string[])
+        .map((id) => this.references()[id]?.label ?? id)
+        .join(", ");
     if (field.type === "rating") return `${value} ★`;
     return String(value);
   }
