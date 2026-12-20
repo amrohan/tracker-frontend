@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from "@angular/core";
+import { FormsModule } from "@angular/forms";
 import { toSignal } from "@angular/core/rxjs-interop";
 
 import { map } from "rxjs";
@@ -19,6 +20,9 @@ import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzPaginationModule } from "ng-zorro-antd/pagination";
 import { NzSpinModule } from "ng-zorro-antd/spin";
 import { NzModalService } from "ng-zorro-antd/modal";
+import { NzSelectModule } from "ng-zorro-antd/select";
+import { NzDropdownModule } from "ng-zorro-antd/dropdown";
+import { NzMenuModule } from "ng-zorro-antd/menu";
 
 import { CollectionContext } from "../../core/collection-context";
 import { FieldTypeCatalog } from "../../core/field-types.service";
@@ -32,6 +36,10 @@ import {
   RecordList,
   RecordReference,
   SavedFilter,
+  SavedCollectionView,
+  SavedCollectionViewConfig,
+  SavedCollectionViewType,
+  FilterOperator,
   SummaryReport,
   TrackerRecord,
 } from "../../core/models";
@@ -39,8 +47,15 @@ import { LocalStorageService } from "../../core/local-storage.service";
 import { Notify } from "../../core/notify.service";
 import { RecordsApi } from "../../core/records-api.service";
 import { SavedFiltersApi } from "../../core/saved-filters-api.service";
+import { SavedCollectionViewsApi } from "../../core/saved-collection-views-api.service";
 import { ConfirmDialog } from "../../shared/confirm-dialog";
 import { ShareDialog } from "../../shared/share-dialog";
+import {
+  SavedViewDialog,
+  SavedViewDialogData,
+  SavedViewDialogResult,
+} from "./saved-view-dialog";
+import { SavedViewRenderer } from "./saved-view-renderer";
 import {
   formatCurrency,
   formatDate,
@@ -61,23 +76,133 @@ export interface TrackerViewPreferences {
   sortDir?: "asc" | "desc";
   filters?: FilterDraft[];
   activeSavedFilterId?: string | null;
+  activeViewId?: string | null;
+}
+
+const savedViewOperators = new Set<FilterOperator>([
+  "contains", "notContains", "equal", "notEqual", "startsWith",
+  "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual",
+  "between", "before", "after", "isEmpty", "isNotEmpty",
+]);
+
+function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
+  const parsed: unknown = JSON.parse(json);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new Error("Saved view settings are not an object.");
+  const source = parsed as Record<string, unknown>;
+  const filters = source["filters"];
+  if (filters !== undefined && !Array.isArray(filters))
+    throw new Error("Saved view filters are invalid.");
+  const restoredFilters = (filters as unknown[] | undefined)?.map((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item))
+      throw new Error("Saved view filter is invalid.");
+    const filter = item as Record<string, unknown>;
+    const fieldId = filter["fieldId"];
+    const op = filter["op"];
+    if (typeof fieldId !== "string" || typeof op !== "string" ||
+        !savedViewOperators.has(op as FilterOperator))
+      throw new Error("Saved view filter is invalid.");
+    return {
+      fieldId,
+      op: op as FilterOperator,
+      value: filter["value"],
+      value2: filter["value2"],
+    };
+  });
+  const stringValue = (key: string): string | null => {
+    const value = source[key];
+    if (value === undefined || value === null) return null;
+    if (typeof value !== "string") throw new Error(`Saved view ${key} is invalid.`);
+    return value;
+  };
+  const cardFieldIds = source["cardFieldIds"];
+  if (cardFieldIds !== undefined &&
+      (!Array.isArray(cardFieldIds) || cardFieldIds.some((id) => typeof id !== "string")))
+    throw new Error("Saved gallery fields are invalid.");
+  const calendarFieldIds = source["calendarFieldIds"];
+  if (calendarFieldIds !== undefined &&
+      (!Array.isArray(calendarFieldIds) || calendarFieldIds.some((id) => typeof id !== "string")))
+    throw new Error("Saved calendar fields are invalid.");
+  return {
+    groupByFieldId: stringValue("groupByFieldId"),
+    dateFieldId: stringValue("dateFieldId"),
+    calendarHighlightFieldId: stringValue("calendarHighlightFieldId"),
+    calendarFieldIds: calendarFieldIds as string[] | undefined,
+    sortBy: stringValue("sortBy"),
+    sortDir: source["sortDir"] === "asc" ? "asc" : "desc",
+    search: typeof source["search"] === "string" ? source["search"] : "",
+    cardFieldIds: cardFieldIds as string[] | undefined,
+    filters: restoredFilters,
+  };
 }
 
 @Component({
   selector: "app-table-view",
   imports: [
+    FormsModule,
     NzButtonModule,
     NzDrawerModule,
     NzIconModule,
     NzPaginationModule,
     NzSpinModule,
+    NzSelectModule,
+    NzDropdownModule,
+    NzMenuModule,
     FilterPanel,
     RecordToolbar,
     RecordCardList,
     RecordTable,
+    SavedViewRenderer,
   ],
   template: `
     <div class="flex-1 min-h-0 flex flex-col px-3 md:px-6 pt-1.5 md:pt-3">
+      <div class="saved-view-bar">
+        <nz-select
+          class="saved-view-select"
+          [ngModel]="activeViewId()"
+          (ngModelChange)="selectView($event)"
+          aria-label="Collection view"
+        >
+          <nz-option nzValue="table" nzLabel="Table" />
+          @for (view of savedViews(); track view.id) {
+            <nz-option [nzValue]="view.id" [nzLabel]="view.name + ' · ' + view.type" />
+          }
+
+        </nz-select>
+        <button nz-button nzType="default" type="button" class="saved-view-new-button" (click)="saveView()" aria-label="Create a new view">
+          <nz-icon nzType="plus" /> <span>New view</span>
+        </button>
+        @if (activeView()) {
+          <button
+            nz-button
+            nzType="text"
+            type="button"
+            nz-dropdown
+            [nzDropdownMenu]="savedViewActionsMenu"
+            nzPlacement="bottomRight"
+            aria-label="Saved view actions"
+          >
+            <nz-icon nzType="more" />
+          </button>
+          <nz-dropdown-menu #savedViewActionsMenu="nzDropdownMenu">
+            <ul nz-menu>
+              <li nz-menu-item (click)="editViewSettings()">
+                <nz-icon nzType="edit" />
+                <span>Edit view settings</span>
+              </li>
+              <li nz-menu-item (click)="saveCurrentView()">
+                <nz-icon nzType="save" />
+                <span>Update this view</span>
+              </li>
+              <li nz-menu-divider></li>
+              <li nz-menu-item nzDanger (click)="deleteView()">
+                <nz-icon nzType="delete" />
+                <span>Delete view</span>
+              </li>
+            </ul>
+          </nz-dropdown-menu>
+        }
+      </div>
       <!-- ================= TOOLBAR (shrink-0) ================= -->
       <app-record-toolbar
         class="shrink-0 mb-1.5 md:mb-2"
@@ -176,6 +301,20 @@ export interface TrackerViewPreferences {
                 </button>
               </div>
             </div>
+          } @else if (activeViewType() !== "table") {
+            <app-saved-view-renderer
+              [type]="activeViewType()"
+              [config]="activeViewConfig()"
+              [fields]="ctx.fields()"
+              [items]="d.items"
+              [references]="d.references"
+              [collectionId]="collectionId()"
+              [canEdit]="ctx.canEdit()"
+              (open)="openView($event, d.references)"
+              (edit)="openEdit($event, d.references)"
+              (share)="shareRecord($event, d.references)"
+              (delete)="remove($event)"
+            />
           } @else if (isMobile()) {
             <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-20">
               <app-record-card-list
@@ -324,6 +463,28 @@ export interface TrackerViewPreferences {
     </nz-drawer>
   `,
   styles: `
+    .saved-view-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+      margin-bottom: 4px;
+    }
+
+    .saved-view-select {
+      width: min(250px, 55vw);
+    }
+
+    .saved-view-new-button {
+      white-space: nowrap;
+    }
+
+    @media (max-width: 560px) {
+      .saved-view-new-button span {
+        display: none;
+      }
+    }
+
     :host {
       display: flex;
       flex-direction: column;
@@ -358,6 +519,7 @@ export class TableView {
   protected readonly catalog = inject(FieldTypeCatalog);
   private readonly records = inject(RecordsApi);
   private readonly savedFiltersApi = inject(SavedFiltersApi);
+  private readonly savedViewsApi = inject(SavedCollectionViewsApi);
   private readonly modal = inject(NzModalService);
   private readonly notify = inject(Notify);
   private readonly storage = inject(LocalStorageService);
@@ -423,6 +585,17 @@ export class TableView {
   protected readonly activeSavedFilterId = signal<string | null>(
     this.initialPref?.activeSavedFilterId ?? null,
   );
+  protected readonly savedViews = signal<SavedCollectionView[]>([]);
+  protected readonly activeViewId = signal<string>(
+    this.initialPref?.activeViewId ?? "table",
+  );
+  protected readonly activeView = computed(() =>
+    this.savedViews().find((view) => view.id === this.activeViewId()) ?? null,
+  );
+  protected readonly activeViewType = computed<SavedCollectionViewType>(
+    () => this.activeView()?.type ?? "table",
+  );
+  protected readonly activeViewConfig = signal<SavedCollectionViewConfig>({});
 
   /* -------------------------- derived from fields --------------------------- */
   protected readonly columns = computed<Field[]>(() =>
@@ -536,7 +709,10 @@ export class TableView {
     effect(() => {
       const colId = this.collectionId();
       if (!colId) {
-        untracked(() => this.savedFilters.set([]));
+        untracked(() => {
+          this.savedFilters.set([]);
+          this.savedViews.set([]);
+        });
         return;
       }
       untracked(() => {
@@ -549,6 +725,21 @@ export class TableView {
           })
           .catch(() => {
             // Silently ignore background list fetch failures here; FilterPanel surfaces errors if opened
+          });
+        this.savedViewsApi
+          .list(colId)
+          .then((list) => {
+            if (this.collectionId() !== colId) return;
+            this.savedViews.set(list);
+            const preferred = this.loadPreferences(colId)?.activeViewId;
+            if (preferred && list.some((view) => view.id === preferred))
+              this.selectView(preferred);
+            else if (!list.some((view) => view.id === this.activeViewId()))
+              this.selectView("table");
+          })
+          .catch((err) => {
+            if (this.collectionId() === colId)
+              this.notify.error(problemMessage(err, "Could not load saved views."));
           });
       });
     });
@@ -567,6 +758,8 @@ export class TableView {
           this.sortDir.set(pref?.sortDir ?? "desc");
           this.filters.set(pref?.filters ?? []);
           this.activeSavedFilterId.set(pref?.activeSavedFilterId ?? null);
+          this.activeViewId.set(pref?.activeViewId ?? "table");
+          this.activeViewConfig.set({});
           this.isRestoring = false;
         });
       }
@@ -607,6 +800,7 @@ export class TableView {
       const dir = this.sortDir();
       const f = this.filters();
       const savedId = this.activeSavedFilterId();
+      const activeView = this.activeViewId();
 
       if (!colId || this.isRestoring) return;
 
@@ -615,6 +809,7 @@ export class TableView {
         sortDir: dir,
         filters: f,
         activeSavedFilterId: savedId,
+        activeViewId: activeView,
       };
 
       this.storage.setItem(this.storageKey(colId), pref);
@@ -670,6 +865,170 @@ export class TableView {
   protected resetSort(): void {
     this.sortBy.set(null);
     this.sortDir.set("desc");
+  }
+
+  protected selectView(id: string): void {
+    if (id === "table") {
+      this.activeViewId.set("table");
+      this.activeViewConfig.set({});
+      this.activeSavedFilterId.set(null);
+      return;
+    }
+    const view = this.savedViews().find((item) => item.id === id);
+    if (!view) return;
+    try {
+      const config = parseSavedViewConfig(view.configJson);
+      this.activeViewId.set(view.id);
+      this.activeViewConfig.set(config);
+      this.searchInput.set(config.search ?? "");
+      this.search.set(config.search ?? "");
+      this.sortBy.set(config.sortBy ?? null);
+      this.sortDir.set(config.sortDir ?? "desc");
+      this.filters.set((config.filters ?? []).map((filter) => ({
+        id: crypto.randomUUID(),
+        fieldId: filter.fieldId,
+        op: filter.op,
+        value: filter.value ?? null,
+        value2: filter.value2 ?? null,
+      })));
+      this.activeSavedFilterId.set(null);
+    } catch (error) {
+      this.notify.error(problemMessage(error, "This saved view has invalid settings."));
+      this.selectView("table");
+    }
+  }
+
+  protected async saveView(): Promise<void> {
+    const collectionId = this.collectionId();
+    if (!collectionId) return;
+    const result = await this.showViewDialog();
+    if (!result) return;
+    const config: SavedCollectionViewConfig = {
+      ...result.config,
+      filters: this.filters()
+        .filter((filter) => filter.fieldId && filter.op)
+        .map(({ fieldId, op, value, value2 }) => ({ fieldId, op, value, value2 })),
+      sortBy: this.sortBy(),
+      sortDir: this.sortDir(),
+      search: this.search(),
+    };
+    try {
+      const created = await this.savedViewsApi.create(collectionId, {
+        name: result.name,
+        type: result.type,
+        configJson: JSON.stringify(config),
+      });
+      this.savedViews.update((views) => [...views, created].sort((a, b) => a.name.localeCompare(b.name)));
+      this.selectView(created.id);
+      this.notify.info("View saved.");
+    } catch (err) {
+      this.notify.error(problemMessage(err, "Could not save this view."));
+    }
+  }
+
+  protected async editViewSettings(): Promise<void> {
+    const collectionId = this.collectionId();
+    const view = this.activeView();
+    if (!collectionId || !view) return;
+
+    const result = await this.showViewDialog({
+      name: view.name,
+      type: view.type,
+      config: this.activeViewConfig(),
+    });
+    if (!result) return;
+
+    const config: SavedCollectionViewConfig = {
+      filters: this.filters()
+        .filter((filter) => filter.fieldId && filter.op)
+        .map(({ fieldId, op, value, value2 }) => ({ fieldId, op, value, value2 })),
+      sortBy: this.sortBy(),
+      sortDir: this.sortDir(),
+      search: this.search(),
+      ...result.config,
+    };
+    try {
+      const updated = await this.savedViewsApi.update(collectionId, view.id, {
+        name: result.name,
+        type: result.type,
+        configJson: JSON.stringify(config),
+      });
+      this.savedViews.update((views) => views.map((item) => item.id === updated.id ? updated : item));
+      this.activeViewConfig.set(config);
+      this.notify.info("View settings updated.");
+    } catch (err) {
+      this.notify.error(problemMessage(err, "Could not update this view."));
+    }
+  }
+
+  private showViewDialog(
+    initial?: SavedViewDialogData["initial"],
+  ): Promise<SavedViewDialogResult | undefined> {
+    return new Promise((resolve) => {
+      const data: SavedViewDialogData = {
+        fields: this.ctx.fields(),
+        ...(initial ? { initial } : {}),
+      };
+      const modalRef = this.modal.create<
+        SavedViewDialog,
+        SavedViewDialogData,
+        SavedViewDialogResult
+      >({
+        nzContent: SavedViewDialog,
+        nzData: data,
+        nzTitle: initial ? "Edit collection view" : "Save collection view",
+        nzFooter: null,
+        nzWidth: 460,
+      });
+      modalRef.afterClose.subscribe(resolve);
+    });
+  }
+
+  protected async saveCurrentView(): Promise<void> {
+    const collectionId = this.collectionId();
+    const view = this.activeView();
+    if (!collectionId || !view) return;
+    const config: SavedCollectionViewConfig = {
+      ...this.activeViewConfig(),
+      filters: this.filters()
+        .filter((filter) => filter.fieldId && filter.op)
+        .map(({ fieldId, op, value, value2 }) => ({ fieldId, op, value, value2 })),
+      sortBy: this.sortBy(),
+      sortDir: this.sortDir(),
+      search: this.search(),
+    };
+    try {
+      const updated = await this.savedViewsApi.update(collectionId, view.id, {
+        name: view.name,
+        type: view.type,
+        configJson: JSON.stringify(config),
+      });
+      this.savedViews.update((views) => views.map((item) => item.id === updated.id ? updated : item));
+      this.activeViewConfig.set(config);
+      this.notify.info("View changes saved.");
+    } catch (err) {
+      this.notify.error(problemMessage(err, "Could not save changes to this view."));
+    }
+  }
+
+  protected async deleteView(): Promise<void> {
+    const collectionId = this.collectionId();
+    const view = this.activeView();
+    if (!collectionId || !view) return;
+    const confirmed = await this.confirm(
+      "Delete saved view?",
+      `"${view.name}" will be removed from your saved views.`,
+      "Delete",
+    );
+    if (!confirmed) return;
+    try {
+      await this.savedViewsApi.delete(collectionId, view.id);
+      this.savedViews.update((views) => views.filter((item) => item.id !== view.id));
+      this.selectView("table");
+      this.notify.info("Saved view deleted.");
+    } catch (err) {
+      this.notify.error(problemMessage(err, "Could not delete the saved view."));
+    }
   }
 
   protected clearAll(): void {

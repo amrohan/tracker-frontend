@@ -252,6 +252,44 @@ export interface SavedFilterRequest {
   filtersJson: string;
 }
 
+export type SavedCollectionViewType = "table" | "kanban" | "calendar" | "gallery" | "timeline";
+
+export interface SavedCollectionViewConfig {
+  groupByFieldId?: string | null;
+  dateFieldId?: string | null;
+  calendarTitleFieldId?: string | null;
+  calendarHighlightFieldId?: string | null;
+  calendarFieldIds?: string[];
+  cardFieldIds?: string[];
+  filters?: SavedCollectionViewFilter[];
+  sortBy?: string | null;
+  sortDir?: "asc" | "desc";
+  search?: string;
+}
+
+export interface SavedCollectionViewFilter {
+  fieldId: string | null;
+  op: FilterOperator | null;
+  value: unknown;
+  value2: unknown;
+}
+
+export interface SavedCollectionView {
+  id: string;
+  collectionId: string;
+  name: string;
+  type: SavedCollectionViewType;
+  configJson: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SavedCollectionViewRequest {
+  name: string;
+  type: SavedCollectionViewType;
+  configJson: string;
+}
+
 // ─── Sharing ──────────────────────────────────────────────────────────────────
 
 export interface ShareLink {
