@@ -100,6 +100,19 @@ export interface SavedViewDialogResult {
       }
 
       @if (type() === "gallery") {
+        <label class="form-label">Card cover image</label>
+        <nz-select
+          class="full"
+          [ngModel]="galleryCoverFieldId()"
+          (ngModelChange)="galleryCoverFieldId.set($event)"
+          nzAllowClear
+          nzPlaceHolder="No cover image"
+        >
+          @for (field of galleryCoverFields(); track field.id) {
+            <nz-option [nzValue]="field.id" [nzLabel]="field.name" />
+          }
+        </nz-select>
+
         <label class="form-label">Card fields</label>
         <nz-select class="full" nzMode="multiple" [nzMaxMultipleCount]="12" [ngModel]="cardFieldIds()" (ngModelChange)="cardFieldIds.set($event)" nzPlaceHolder="Choose fields to show">
           @for (field of dataFields(); track field.id) {
@@ -137,6 +150,9 @@ export class SavedViewDialog {
     this.data.initial?.config.calendarHighlightFieldId ?? null,
   );
   protected readonly calendarFieldIds = signal<string[]>(this.data.initial?.config.calendarFieldIds ?? []);
+  protected readonly galleryCoverFieldId = signal<string | null>(
+    this.data.initial?.config.galleryCoverFieldId ?? null,
+  );
   protected readonly cardFieldIds = signal<string[]>(this.data.initial?.config.cardFieldIds ?? []);
 
   protected readonly groupFields = computed(() => this.data.fields.filter((field) => {
@@ -162,6 +178,9 @@ export class SavedViewDialog {
   );
   protected readonly dataFields = computed(() =>
     this.data.fields.filter((field) => !["formula", "lookup", "rollup"].includes(field.type)),
+  );
+  protected readonly galleryCoverFields = computed(() =>
+    this.data.fields.filter((field) => field.type === "url"),
   );
   protected readonly canSave = computed(() =>
     !!this.name().trim() &&
@@ -194,7 +213,10 @@ export class SavedViewDialog {
         calendarHighlightFieldId: this.calendarHighlightFieldId(),
         calendarFieldIds: this.calendarFieldIds(),
       } : {}),
-      ...(this.type() === "gallery" ? { cardFieldIds: this.cardFieldIds() } : {}),
+      ...(this.type() === "gallery" ? {
+        galleryCoverFieldId: this.galleryCoverFieldId(),
+        cardFieldIds: this.cardFieldIds(),
+      } : {}),
     };
     this.modal.close({ name: this.name().trim(), type: this.type(), config } satisfies SavedViewDialogResult);
   }

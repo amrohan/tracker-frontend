@@ -191,7 +191,7 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
           <div class="form-content">
             <app-dynamic-form
               [fields]="ctx.fields()"
-              [initial]="mode() === 'edit' ? (record()?.values ?? null) : null"
+              [initial]="mode() === 'edit' ? (record()?.values ?? null) : (state()?.initialValues ?? null)"
               [references]="references()"
               [serverErrors]="serverErrors()"
               [saving]="saving()"

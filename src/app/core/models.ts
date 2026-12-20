@@ -260,6 +260,7 @@ export interface SavedCollectionViewConfig {
   calendarTitleFieldId?: string | null;
   calendarHighlightFieldId?: string | null;
   calendarFieldIds?: string[];
+  galleryCoverFieldId?: string | null;
   cardFieldIds?: string[];
   filters?: SavedCollectionViewFilter[];
   sortBy?: string | null;

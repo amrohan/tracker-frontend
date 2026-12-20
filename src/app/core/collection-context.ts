@@ -17,6 +17,7 @@ export interface RecordDrawerState {
   mode: RecordDrawerMode;
   record?: TrackerRecord;
   references?: Record<string, RecordReference>;
+  initialValues?: Record<string, unknown>;
 }
 
 /**
@@ -52,8 +53,8 @@ export class CollectionContext {
   readonly recordsVersion = signal(0);
   readonly drawerState = signal<RecordDrawerState | null>(null);
 
-  openCreate(): void {
-    this.drawerState.set({ mode: "create" });
+  openCreate(initialValues?: Record<string, unknown>): void {
+    this.drawerState.set({ mode: "create", initialValues });
   }
 
   openEdit(record: TrackerRecord, references?: Record<string, RecordReference>): void {

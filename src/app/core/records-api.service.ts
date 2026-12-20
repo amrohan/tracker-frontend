@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { LookupItem, RecordDetail } from './models';
+import { LookupItem, RecordDetail, RecordList } from './models';
 import { HttpCacheService } from './http-cache.service';
 
 @Service()
@@ -27,6 +27,15 @@ export class RecordsApi {
   async get(recordId: string): Promise<RecordDetail> {
     return firstValueFrom(
       this.http.get<RecordDetail>(`/api/records/${recordId}`),
+    );
+  }
+
+  async list(collectionId: string, params: Record<string, string | number>): Promise<RecordList> {
+    let httpParams = new HttpParams();
+    for (const [key, value] of Object.entries(params))
+      httpParams = httpParams.set(key, String(value));
+    return firstValueFrom(
+      this.http.get<RecordList>(`/api/collections/${collectionId}/records`, { params: httpParams }),
     );
   }
 

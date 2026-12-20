@@ -29,6 +29,8 @@ import { LocalStorageService } from "../../core/local-storage.service";
       class="table-container"
       [class.loading-table]="loading()"
       [class.resizing-active]="activeResizingCol() !== null"
+      [class.compact-density]="density() === 'compact'"
+      [class.comfortable-density]="density() === 'comfortable'"
     >
       <div class="table-scroll">
         <table>
@@ -186,6 +188,15 @@ import { LocalStorageService } from "../../core/local-storage.service";
       cursor: col-resize;
     }
 
+    .table-container.compact-density td {
+      height: 36px;
+      padding: 5px 10px;
+    }
+
+    .table-container.compact-density th {
+      height: 36px;
+    }
+
     .table-scroll {
       flex: 1 1 0%;
       min-height: 0;
@@ -216,6 +227,16 @@ import { LocalStorageService } from "../../core/local-storage.service";
     }
 
     :host-context(html[data-theme="compact"]) td {
+      height: 36px;
+      padding: 5px 10px;
+    }
+
+    :host-context(html[data-theme="compact"]) .table-container.comfortable-density td {
+      height: 44px;
+      padding: 8px 12px;
+    }
+
+    :host-context(html[data-theme="compact"]) .table-container.compact-density td {
       height: 36px;
       padding: 5px 10px;
     }
@@ -493,6 +514,7 @@ export class RecordTable {
 
   readonly collectionId = input.required<string>();
   readonly columns = input<Field[]>([]);
+  readonly density = input<"comfortable" | "compact">("comfortable");
   readonly items = input<TrackerRecord[]>([]);
   readonly references = input<Record<string, RecordReference>>({});
   readonly metrics = input<SummaryMetric[]>([]);

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common";
 import { BreakpointObserver } from "@angular/cdk/layout";
 import { httpResource } from "@angular/common/http";
 import {
@@ -15,6 +16,7 @@ import { toSignal } from "@angular/core/rxjs-interop";
 
 import { map } from "rxjs";
 import { NzButtonModule } from "ng-zorro-antd/button";
+import { NzCheckboxModule } from "ng-zorro-antd/checkbox";
 import { NzDrawerModule } from "ng-zorro-antd/drawer";
 import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzPaginationModule } from "ng-zorro-antd/pagination";
@@ -23,6 +25,8 @@ import { NzModalService } from "ng-zorro-antd/modal";
 import { NzSelectModule } from "ng-zorro-antd/select";
 import { NzDropdownModule } from "ng-zorro-antd/dropdown";
 import { NzMenuModule } from "ng-zorro-antd/menu";
+import { NzPopoverModule } from "ng-zorro-antd/popover";
+import { NzRadioModule } from "ng-zorro-antd/radio";
 
 import { CollectionContext } from "../../core/collection-context";
 import { FieldTypeCatalog } from "../../core/field-types.service";
@@ -32,6 +36,7 @@ import {
   problemMessage,
 } from "../../core/http-errors";
 import {
+  ApiFilter,
   Field,
   RecordList,
   RecordReference,
@@ -61,6 +66,7 @@ import {
   formatDate,
   formatDateTime,
   formatNumber,
+  toIsoDate,
 } from "../../core/format";
 
 import { recordLabel } from "./record-list.utils";
@@ -77,13 +83,28 @@ export interface TrackerViewPreferences {
   filters?: FilterDraft[];
   activeSavedFilterId?: string | null;
   activeViewId?: string | null;
+  visibleColumnIds?: string[];
+  tableDensity?: "comfortable" | "compact";
 }
 
 const savedViewOperators = new Set<FilterOperator>([
-  "contains", "notContains", "equal", "notEqual", "startsWith",
-  "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual",
-  "between", "before", "after", "isEmpty", "isNotEmpty",
+  "contains",
+  "notContains",
+  "equal",
+  "notEqual",
+  "startsWith",
+  "greaterThan",
+  "greaterThanOrEqual",
+  "lessThan",
+  "lessThanOrEqual",
+  "between",
+  "before",
+  "after",
+  "isEmpty",
+  "isNotEmpty",
 ]);
+const CALENDAR_PAGE_SIZE = 200;
+const TIMELINE_PAGE_SIZE = 50;
 
 function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
   const parsed: unknown = JSON.parse(json);
@@ -99,8 +120,11 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
     const filter = item as Record<string, unknown>;
     const fieldId = filter["fieldId"];
     const op = filter["op"];
-    if (typeof fieldId !== "string" || typeof op !== "string" ||
-        !savedViewOperators.has(op as FilterOperator))
+    if (
+      typeof fieldId !== "string" ||
+      typeof op !== "string" ||
+      !savedViewOperators.has(op as FilterOperator)
+    )
       throw new Error("Saved view filter is invalid.");
     return {
       fieldId,
@@ -112,22 +136,32 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
   const stringValue = (key: string): string | null => {
     const value = source[key];
     if (value === undefined || value === null) return null;
-    if (typeof value !== "string") throw new Error(`Saved view ${key} is invalid.`);
+    if (typeof value !== "string")
+      throw new Error(`Saved view ${key} is invalid.`);
     return value;
   };
   const cardFieldIds = source["cardFieldIds"];
-  if (cardFieldIds !== undefined &&
-      (!Array.isArray(cardFieldIds) || cardFieldIds.some((id) => typeof id !== "string")))
+  if (
+    cardFieldIds !== undefined &&
+    (!Array.isArray(cardFieldIds) ||
+      cardFieldIds.some((id) => typeof id !== "string"))
+  )
     throw new Error("Saved gallery fields are invalid.");
   const calendarFieldIds = source["calendarFieldIds"];
-  if (calendarFieldIds !== undefined &&
-      (!Array.isArray(calendarFieldIds) || calendarFieldIds.some((id) => typeof id !== "string")))
+  if (
+    calendarFieldIds !== undefined &&
+    (!Array.isArray(calendarFieldIds) ||
+      calendarFieldIds.some((id) => typeof id !== "string"))
+  )
     throw new Error("Saved calendar fields are invalid.");
+  const galleryCoverFieldId = stringValue("galleryCoverFieldId");
   return {
     groupByFieldId: stringValue("groupByFieldId"),
     dateFieldId: stringValue("dateFieldId"),
+    calendarTitleFieldId: stringValue("calendarTitleFieldId"),
     calendarHighlightFieldId: stringValue("calendarHighlightFieldId"),
     calendarFieldIds: calendarFieldIds as string[] | undefined,
+    galleryCoverFieldId,
     sortBy: stringValue("sortBy"),
     sortDir: source["sortDir"] === "asc" ? "asc" : "desc",
     search: typeof source["search"] === "string" ? source["search"] : "",
@@ -139,8 +173,10 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
 @Component({
   selector: "app-table-view",
   imports: [
+    NgTemplateOutlet,
     FormsModule,
     NzButtonModule,
+    NzCheckboxModule,
     NzDrawerModule,
     NzIconModule,
     NzPaginationModule,
@@ -148,6 +184,8 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
     NzSelectModule,
     NzDropdownModule,
     NzMenuModule,
+    NzPopoverModule,
+    NzRadioModule,
     FilterPanel,
     RecordToolbar,
     RecordCardList,
@@ -165,13 +203,51 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
         >
           <nz-option nzValue="table" nzLabel="Table" />
           @for (view of savedViews(); track view.id) {
-            <nz-option [nzValue]="view.id" [nzLabel]="view.name + ' · ' + view.type" />
+            <nz-option
+              [nzValue]="view.id"
+              [nzLabel]="view.name + ' · ' + view.type"
+            />
           }
-
         </nz-select>
-        <button nz-button nzType="default" type="button" class="saved-view-new-button" (click)="saveView()" aria-label="Create a new view">
+        <button
+          nz-button
+          nzType="default"
+          type="button"
+          class="saved-view-new-button"
+          (click)="saveView()"
+          aria-label="Create a new view"
+        >
           <nz-icon nzType="plus" /> <span>New view</span>
         </button>
+        @if (activeViewType() === "table") {
+          @if (isMobile()) {
+            <button
+              nz-button
+              nzType="default"
+              nzShape="circle"
+              type="button"
+              aria-label="Table options"
+              (click)="showTableOptions.set(true)"
+            >
+              <nz-icon nzType="setting" />
+            </button>
+          } @else {
+            <button
+              nz-button
+              nzType="default"
+              type="button"
+              nz-popover
+              [nzPopoverContent]="tableOptionsContent"
+              nzPopoverTrigger="click"
+              nzPopoverPlacement="bottomRight"
+              nzPopoverTitle="Table options"
+              aria-label="Table options"
+            >
+              <nz-icon nzType="setting" />
+              <span>Table options</span>
+            </button>
+          }
+        }
         @if (activeView()) {
           <button
             nz-button
@@ -187,22 +263,69 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
           <nz-dropdown-menu #savedViewActionsMenu="nzDropdownMenu">
             <ul nz-menu>
               <li nz-menu-item (click)="editViewSettings()">
-                <nz-icon nzType="edit" />
                 <span>Edit view settings</span>
               </li>
               <li nz-menu-item (click)="saveCurrentView()">
-                <nz-icon nzType="save" />
                 <span>Update this view</span>
               </li>
               <li nz-menu-divider></li>
               <li nz-menu-item nzDanger (click)="deleteView()">
-                <nz-icon nzType="delete" />
                 <span>Delete view</span>
               </li>
             </ul>
           </nz-dropdown-menu>
         }
       </div>
+      <ng-template #tableOptionsContent>
+        <div class="table-options-popover-content">
+          <ng-container [ngTemplateOutlet]="tableOptionsControls" />
+        </div>
+      </ng-template>
+      <ng-template #tableOptionsControls>
+        <div class="table-options-section-heading">Visible columns</div>
+        <div class="column-options">
+          @for (field of availableColumns(); track field.id) {
+            <label
+              nz-checkbox
+              [ngModel]="isColumnVisible(field)"
+              [nzDisabled]="isPinnedColumn(field)"
+              (ngModelChange)="setColumnVisibility(field, $event)"
+            >
+              <span>{{ field.name }}</span>
+            </label>
+          }
+        </div>
+        <div class="density-option">
+          <span>Row density</span>
+          <nz-radio-group
+            class="density-options"
+            [ngModel]="tableDensity()"
+            (ngModelChange)="setTableDensity($event)"
+            nzButtonStyle="solid"
+            aria-label="Row density"
+          >
+            <label nz-radio-button nzValue="comfortable">Comfortable</label>
+            <label nz-radio-button nzValue="compact">Compact</label>
+          </nz-radio-group>
+        </div>
+      </ng-template>
+
+      <nz-drawer
+        [nzVisible]="showTableOptions()"
+        nzPlacement="bottom"
+        [nzHeight]="'min(70dvh, 560px)'"
+        nzTitle="Table options"
+        [nzBodyStyle]="{
+          padding: '12px 16px calc(16px + env(safe-area-inset-bottom))',
+        }"
+        (nzOnClose)="showTableOptions.set(false)"
+      >
+        <ng-container *nzDrawerContent>
+          <div class="table-options-drawer">
+            <ng-container [ngTemplateOutlet]="tableOptionsControls" />
+          </div>
+        </ng-container>
+      </nz-drawer>
       <!-- ================= TOOLBAR (shrink-0) ================= -->
       <app-record-toolbar
         class="shrink-0 mb-1.5 md:mb-2"
@@ -245,7 +368,9 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
             <nz-spin nzSimple />
           </div>
         } @else if (list.error() && !data()) {
-          <div class="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4">
+          <div
+            class="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4"
+          >
             <div class="empty-state w-full max-w-md">
               <div class="empty-icon-box error-box" aria-hidden="true">
                 <nz-icon nzType="disconnect" />
@@ -264,7 +389,9 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
           </div>
         } @else if (data(); as d) {
           @if (d.total === 0 && !hasQuery()) {
-            <div class="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4">
+            <div
+              class="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4"
+            >
               <div class="empty-state w-full max-w-md">
                 <div class="empty-icon-box" aria-hidden="true">
                   <nz-icon nzType="file-text" />
@@ -284,7 +411,9 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
               </div>
             </div>
           } @else if (d.total === 0) {
-            <div class="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4">
+            <div
+              class="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4"
+            >
               <div class="empty-state w-full max-w-md">
                 <div class="empty-icon-box" aria-hidden="true">
                   <nz-icon nzType="search" />
@@ -306,17 +435,82 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
               [type]="activeViewType()"
               [config]="activeViewConfig()"
               [fields]="ctx.fields()"
-              [items]="d.items"
-              [references]="d.references"
+              [items]="
+                activeViewType() === 'calendar'
+                  ? (calendarData()?.items ?? [])
+                  : activeViewType() === 'timeline'
+                    ? timelineItems()
+                    : d.items
+              "
+              [references]="
+                activeViewType() === 'calendar'
+                  ? (calendarData()?.references ?? {})
+                  : activeViewType() === 'timeline'
+                    ? timelineReferences()
+                    : d.references
+              "
+              [calendarMonth]="calendarMonth()"
+              [loading]="
+                activeViewType() === 'calendar'
+                  ? calendarLoading()
+                  : activeViewType() === 'timeline' && timelineLoading()
+              "
+              [loadError]="
+                activeViewType() === 'calendar'
+                  ? calendarError()
+                  : activeViewType() === 'timeline'
+                    ? timelineError()
+                    : null
+              "
+              [hasMore]="activeViewType() === 'timeline' && timelineHasMore()"
+              [loadingMore]="
+                activeViewType() === 'timeline' && timelineLoadingMore()
+              "
+              [loadMoreError]="
+                activeViewType() === 'timeline' ? timelineLoadMoreError() : null
+              "
+              [timelineSortLabel]="timelineSortLabel()"
               [collectionId]="collectionId()"
               [canEdit]="ctx.canEdit()"
-              (open)="openView($event, d.references)"
-              (edit)="openEdit($event, d.references)"
-              (share)="shareRecord($event, d.references)"
+              (open)="
+                openView(
+                  $event,
+                  activeViewType() === 'calendar'
+                    ? (calendarData()?.references ?? {})
+                    : d.references
+                )
+              "
+              (edit)="
+                openEdit(
+                  $event,
+                  activeViewType() === 'calendar'
+                    ? (calendarData()?.references ?? {})
+                    : d.references
+                )
+              "
+              (share)="
+                shareRecord(
+                  $event,
+                  activeViewType() === 'calendar'
+                    ? (calendarData()?.references ?? {})
+                    : d.references
+                )
+              "
               (delete)="remove($event)"
+              (moveRecord)="moveKanbanRecord($event)"
+              (calendarMonthChange)="calendarMonth.set($event)"
+              (retry)="
+                activeViewType() === 'calendar'
+                  ? reloadCalendar()
+                  : reloadTimeline()
+              "
+              (loadMore)="loadMoreTimeline()"
+              (createOnDate)="createCalendarEntry($event)"
             />
           } @else if (isMobile()) {
-            <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-20">
+            <div
+              class="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-20"
+            >
               <app-record-card-list
                 [collectionId]="collectionId()"
                 [titleField]="titleCol()"
@@ -338,6 +532,7 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
               class="flex-1 min-h-0 flex flex-col"
               [collectionId]="collectionId()"
               [columns]="columns()"
+              [density]="tableDensity()"
               [items]="d.items"
               [references]="d.references"
               [metrics]="metrics()"
@@ -360,62 +555,94 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
       <footer
         class="shrink-0 h-11 flex items-center justify-between gap-2 pt-1 pb-[env(safe-area-inset-bottom)] border-t border-outline-variant mt-1.5"
       >
-        <div class="text-xs text-text-muted tabular-nums truncate" aria-live="polite">
-          @if (data(); as d) {
-            @if (hasQuery() && total()) {
-              {{ d.total }} of {{ total() }} match
-            } @else if (d.total > 0) {
-              Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ d.total }}
+        <div
+          class="text-xs text-text-muted tabular-nums truncate"
+          aria-live="polite"
+        >
+          @if (activeViewType() === "calendar") {
+            @if (calendarLoading()) {
+              Loading calendar events…
+            } @else if (calendarError()) {
+              Calendar events could not be loaded
+            } @else if (calendarData(); as calendar) {
+              {{ calendar.total }} events this month
             } @else {
-              0 records
+              Loading calendar events…
+            }
+          } @else if (activeViewType() === "timeline") {
+            @if (timelineLoading() && timelineItems().length === 0) {
+              Loading timeline…
+            } @else if (timelineError()) {
+              Timeline records could not be loaded
+            } @else {
+              {{ timelineItems().length }} records loaded
+              @if (timelineHasMore()) {
+                · scroll for more
+              }
             }
           } @else {
-            Loading…
+            @if (data(); as d) {
+              @if (hasQuery() && total()) {
+                {{ d.total }} of {{ total() }} match
+              } @else if (d.total > 0) {
+                Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ d.total }}
+              } @else {
+                0 records
+              }
+            } @else {
+              Loading…
+            }
           }
         </div>
 
-        @if (data(); as d) {
-          @if (d.total > 0) {
-            @if (isMobile()) {
-              <div class="flex items-center gap-1 shrink-0">
-                <button
-                  nz-button
-                  nzType="text"
-                  type="button"
-                  class="w-8! h-8! p-0! inline-flex! items-center! justify-center!"
-                  [disabled]="page() <= 1"
-                  (click)="page.set(page() - 1)"
-                  aria-label="Previous page"
-                >
-                  <nz-icon nzType="left" />
-                </button>
-                <span class="text-xs font-medium text-text tabular-nums px-1.5">
-                  {{ page() }} / {{ totalPages() }}
-                </span>
-                <button
-                  nz-button
-                  nzType="text"
-                  type="button"
-                  class="w-8! h-8! p-0! inline-flex! items-center! justify-center!"
-                  [disabled]="page() >= totalPages()"
-                  (click)="page.set(page() + 1)"
-                  aria-label="Next page"
-                >
-                  <nz-icon nzType="right" />
-                </button>
-              </div>
-            } @else {
-              <nz-pagination
-                nzSize="small"
-                [nzTotal]="d.total"
-                [nzPageIndex]="page()"
-                [nzPageSize]="pageSize()"
-                [nzPageSizeOptions]="[10, 25, 50, 100]"
-                [nzShowSizeChanger]="true"
-                [nzShowQuickJumper]="isDesktop()"
-                (nzPageIndexChange)="page.set($event)"
-                (nzPageSizeChange)="pageSize.set($event)"
-              />
+        @if (
+          activeViewType() !== "calendar" && activeViewType() !== "timeline"
+        ) {
+          @if (data(); as d) {
+            @if (d.total > 0) {
+              @if (isMobile()) {
+                <div class="flex items-center gap-1 shrink-0">
+                  <button
+                    nz-button
+                    nzType="text"
+                    type="button"
+                    class="w-8! h-8! p-0! inline-flex! items-center! justify-center!"
+                    [disabled]="page() <= 1"
+                    (click)="page.set(page() - 1)"
+                    aria-label="Previous page"
+                  >
+                    <nz-icon nzType="left" />
+                  </button>
+                  <span
+                    class="text-xs font-medium text-text tabular-nums px-1.5"
+                  >
+                    {{ page() }} / {{ totalPages() }}
+                  </span>
+                  <button
+                    nz-button
+                    nzType="text"
+                    type="button"
+                    class="w-8! h-8! p-0! inline-flex! items-center! justify-center!"
+                    [disabled]="page() >= totalPages()"
+                    (click)="page.set(page() + 1)"
+                    aria-label="Next page"
+                  >
+                    <nz-icon nzType="right" />
+                  </button>
+                </div>
+              } @else {
+                <nz-pagination
+                  nzSize="small"
+                  [nzTotal]="d.total"
+                  [nzPageIndex]="page()"
+                  [nzPageSize]="pageSize()"
+                  [nzPageSizeOptions]="[10, 25, 50, 100]"
+                  [nzShowSizeChanger]="true"
+                  [nzShowQuickJumper]="isDesktop()"
+                  (nzPageIndexChange)="page.set($event)"
+                  (nzPageSizeChange)="pageSize.set($event)"
+                />
+              }
             }
           }
         }
@@ -435,7 +662,9 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
         <div class="flex items-center gap-2">
           <nz-icon
             nzType="filter"
-            [nzTheme]="filters().length > 0 || activeSavedFilterId() ? 'fill' : 'outline'"
+            [nzTheme]="
+              filters().length > 0 || activeSavedFilterId() ? 'fill' : 'outline'
+            "
             class="text-primary"
           />
           <span class="font-semibold text-base text-text">Filters</span>
@@ -449,6 +678,15 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
         </div>
       </ng-template>
       <ng-container *nzDrawerContent>
+        @if (activeViewType() === "timeline") {
+          <div class="timeline-filter-hint">
+            <nz-icon nzType="info-circle" />
+            <span>
+              To narrow the timeline by date, add a condition for its date field
+              and choose <strong>Between</strong>.
+            </span>
+          </div>
+        }
         <app-filter-panel
           [collectionId]="collectionId()"
           [fields]="ctx.fields()"
@@ -467,21 +705,139 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
       min-height: 38px;
       margin-bottom: 4px;
     }
 
     .saved-view-select {
       width: min(250px, 55vw);
+      min-width: 0;
+      max-width: 250px;
+      flex: 0 1 250px;
     }
 
     .saved-view-new-button {
       white-space: nowrap;
     }
 
+    .table-options-popover-content {
+      width: 280px;
+      max-width: calc(100vw - 40px);
+    }
+
+    .table-options-section-heading {
+      margin-bottom: 8px;
+      color: var(--app-text);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .table-options-drawer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 100%;
+    }
+
+    .column-options {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 220px;
+      overflow: auto;
+      margin: 8px 0 14px;
+    }
+
+    .column-options label,
+    .density-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      color: var(--app-text-secondary);
+      font-size: 0.82rem;
+    }
+
+    .column-options label {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 32px;
+      gap: 10px;
+      margin: 0;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .column-options label:hover {
+      background: var(--app-surface-container);
+    }
+
+    .column-options label > span:last-child {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-inline: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .density-option {
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--app-outline-variant);
+    }
+
+    .density-options {
+      display: flex;
+      flex: 0 0 auto;
+    }
+
+    .density-options label {
+      padding-inline: 8px;
+      font-size: 0.78rem;
+    }
+
+    .timeline-filter-hint {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--app-outline-variant);
+      border-radius: var(--radius-md);
+      background: var(--app-primary-container);
+      color: var(--app-on-primary-container);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .timeline-filter-hint nz-icon {
+      flex: 0 0 auto;
+      margin-top: 2px;
+    }
+
     @media (max-width: 560px) {
       .saved-view-new-button span {
         display: none;
+      }
+
+      .saved-view-bar {
+        gap: 6px;
+      }
+
+      .saved-view-select {
+        flex-basis: 42%;
+        max-width: none;
+      }
+
+      .table-options-drawer .column-options {
+        max-height: min(38dvh, 300px);
+      }
+
+      .density-option {
+        align-items: flex-start;
       }
     }
 
@@ -527,6 +883,8 @@ export class TableView {
   private lastLoadedCollectionId: string | null = untracked(
     () => this.ctx.id() ?? null,
   );
+  private timelineGeneration = 0;
+  private timelineLoadRequestId = 0;
   private isRestoring = false;
 
   private storageKey(id: string): string {
@@ -574,6 +932,7 @@ export class TableView {
     this.initialPref?.filters ?? [],
   );
   protected readonly showFilters = signal(false);
+  protected readonly showTableOptions = signal(false);
   protected readonly savedFilters = signal<SavedFilter[]>([]);
   /** Currently selected saved filter name shown inside the unified Filters button */
   protected readonly activeSavedFilterName = computed(() => {
@@ -586,21 +945,79 @@ export class TableView {
     this.initialPref?.activeSavedFilterId ?? null,
   );
   protected readonly savedViews = signal<SavedCollectionView[]>([]);
+  protected readonly visibleColumnIds = signal<string[]>(
+    this.initialPref?.visibleColumnIds ?? [],
+  );
+  protected readonly tableDensity = signal<"comfortable" | "compact">(
+    this.initialPref?.tableDensity === "compact" ? "compact" : "comfortable",
+  );
   protected readonly activeViewId = signal<string>(
     this.initialPref?.activeViewId ?? "table",
   );
-  protected readonly activeView = computed(() =>
-    this.savedViews().find((view) => view.id === this.activeViewId()) ?? null,
+  protected readonly activeView = computed(
+    () =>
+      this.savedViews().find((view) => view.id === this.activeViewId()) ?? null,
   );
   protected readonly activeViewType = computed<SavedCollectionViewType>(
     () => this.activeView()?.type ?? "table",
   );
   protected readonly activeViewConfig = signal<SavedCollectionViewConfig>({});
+  protected readonly timelineSortLabel = computed(() => {
+    const fieldId = this.sortBy() ?? this.activeViewConfig().dateFieldId;
+    return fieldId ? (this.ctx.fieldsById().get(fieldId)?.name ?? null) : null;
+  });
+  protected readonly calendarMonth = signal(
+    new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  );
+  protected readonly calendarData = signal<RecordList | null>(null);
+  protected readonly calendarLoading = signal(false);
+  protected readonly calendarError = signal<string | null>(null);
+  private readonly calendarReloadVersion = signal(0);
+  protected readonly timelineItems = signal<TrackerRecord[]>([]);
+  protected readonly timelineReferences = signal<
+    Record<string, RecordReference>
+  >({});
+  protected readonly timelinePage = signal(0);
+  protected readonly timelineHasMore = signal(false);
+  protected readonly timelineLoading = signal(false);
+  protected readonly timelineLoadingMore = signal(false);
+  protected readonly timelineError = signal<string | null>(null);
+  protected readonly timelineLoadMoreError = signal<string | null>(null);
+  private readonly timelineReloadVersion = signal(0);
 
   /* -------------------------- derived from fields --------------------------- */
-  protected readonly columns = computed<Field[]>(() =>
-    this.ctx.fields().filter((f) => f.showInList),
+  protected readonly availableColumns = computed<Field[]>(() =>
+    this.ctx.fields().filter((field) => field.showInList),
   );
+  protected readonly columns = computed<Field[]>(() => {
+    const available = this.availableColumns();
+    const selectedIds = this.visibleColumnIds();
+    if (!selectedIds.length) return available;
+    const visible = new Set(selectedIds);
+    if (available[0]) visible.add(available[0].id);
+    return available.filter((field) => visible.has(field.id));
+  });
+  protected isColumnVisible(field: Field): boolean {
+    return this.columns().some((column) => column.id === field.id);
+  }
+  protected isPinnedColumn(field: Field): boolean {
+    return this.availableColumns()[0]?.id === field.id;
+  }
+  protected setColumnVisibility(field: Field, visible: boolean): void {
+    if (this.isPinnedColumn(field)) return;
+    const visibleIds = new Set(this.columns().map((column) => column.id));
+    if (visible) visibleIds.add(field.id);
+    else visibleIds.delete(field.id);
+    this.visibleColumnIds.set(
+      this.availableColumns()
+        .filter((column) => visibleIds.has(column.id))
+        .map((column) => column.id),
+    );
+  }
+  protected setTableDensity(value: unknown): void {
+    if (value === "compact" || value === "comfortable")
+      this.tableDensity.set(value);
+  }
   protected readonly titleCol = computed<Field | undefined>(
     () => this.columns()[0],
   );
@@ -739,9 +1156,163 @@ export class TableView {
           })
           .catch((err) => {
             if (this.collectionId() === colId)
-              this.notify.error(problemMessage(err, "Could not load saved views."));
+              this.notify.error(
+                problemMessage(err, "Could not load saved views."),
+              );
           });
       });
+    });
+
+    effect((onCleanup) => {
+      const collectionId = this.collectionId();
+      const viewType = this.activeViewType();
+      const dateFieldId = this.activeViewConfig().dateFieldId;
+      const month = this.calendarMonth();
+      const reloadVersion = this.calendarReloadVersion();
+      const recordsVersion = this.ctx.recordsVersion();
+
+      if (viewType !== "calendar" || !collectionId) {
+        this.calendarData.set(null);
+        this.calendarLoading.set(false);
+        this.calendarError.set(null);
+        return;
+      }
+
+      const dateField = dateFieldId
+        ? this.ctx.fieldsById().get(dateFieldId)
+        : undefined;
+      const dateKind = dateField ? this.catalog.kindFor(dateField) : undefined;
+      if (!dateField || (dateKind !== "date" && dateKind !== "dateTime")) {
+        this.calendarData.set(null);
+        this.calendarLoading.set(false);
+        this.calendarError.set(
+          "Choose a date or date-time field in this calendar's settings.",
+        );
+        return;
+      }
+
+      let cancelled = false;
+      onCleanup(() => {
+        cancelled = true;
+      });
+
+      this.calendarData.set(null);
+      this.calendarLoading.set(true);
+      this.calendarError.set(null);
+      const params = this.calendarParams(dateField, month);
+      void this.fetchCalendarRecords(
+        collectionId,
+        dateField,
+        month,
+        params,
+        () => cancelled,
+      )
+        .then((result) => {
+          if (!cancelled && result) this.calendarData.set(result);
+        })
+        .catch((error: unknown) => {
+          if (!cancelled)
+            this.calendarError.set(
+              problemMessage(error, "Could not load calendar events."),
+            );
+        })
+        .finally(() => {
+          if (!cancelled) this.calendarLoading.set(false);
+        });
+      void reloadVersion;
+      void recordsVersion;
+    });
+
+    effect((onCleanup) => {
+      const collectionId = this.collectionId();
+      const viewType = this.activeViewType();
+      const dateFieldId = this.activeViewConfig().dateFieldId;
+      const search = this.search();
+      const filters = this.activeFilters();
+      const requestedSortBy = this.sortBy();
+      const requestedSortDir = this.sortDir();
+      const reloadVersion = this.timelineReloadVersion();
+      const recordsVersion = this.ctx.recordsVersion();
+
+      if (viewType !== "timeline" || !collectionId) {
+        this.timelineItems.set([]);
+        this.timelineReferences.set({});
+        this.timelinePage.set(0);
+        this.timelineHasMore.set(false);
+        this.timelineLoading.set(false);
+        this.timelineLoadingMore.set(false);
+        this.timelineError.set(null);
+        this.timelineLoadMoreError.set(null);
+        return;
+      }
+
+      const dateField = dateFieldId
+        ? this.ctx.fieldsById().get(dateFieldId)
+        : undefined;
+      const dateKind = dateField ? this.catalog.kindFor(dateField) : undefined;
+      if (!dateField || (dateKind !== "date" && dateKind !== "dateTime")) {
+        this.timelineItems.set([]);
+        this.timelineReferences.set({});
+        this.timelinePage.set(0);
+        this.timelineHasMore.set(false);
+        this.timelineLoading.set(false);
+        this.timelineLoadingMore.set(false);
+        this.timelineError.set(
+          "Choose a date or date-time field in this timeline's settings.",
+        );
+        this.timelineLoadMoreError.set(null);
+        return;
+      }
+
+      const generation = ++this.timelineGeneration;
+      let cancelled = false;
+      onCleanup(() => {
+        cancelled = true;
+        if (this.timelineGeneration === generation)
+          this.timelineGeneration += 1;
+        this.timelineLoadRequestId += 1;
+      });
+
+      this.timelineItems.set([]);
+      this.timelineReferences.set({});
+      this.timelinePage.set(0);
+      this.timelineHasMore.set(false);
+      this.timelineLoading.set(true);
+      this.timelineLoadingMore.set(false);
+      this.timelineError.set(null);
+      this.timelineLoadMoreError.set(null);
+
+      const params = this.timelineParams(
+        dateField.id,
+        search,
+        filters,
+        requestedSortBy,
+        requestedSortDir,
+      );
+      void this.records
+        .list(collectionId, { ...params, page: 1 })
+        .then((result) => {
+          if (cancelled) return;
+          this.timelineItems.set(result.items);
+          this.timelineReferences.set(result.references);
+          this.timelinePage.set(result.page);
+          this.timelineHasMore.set(
+            result.items.length > 0 &&
+              result.page * result.pageSize < result.total,
+          );
+        })
+        .catch((error: unknown) => {
+          if (!cancelled)
+            this.timelineError.set(
+              problemMessage(error, "Could not load timeline records."),
+            );
+        })
+        .finally(() => {
+          if (!cancelled) this.timelineLoading.set(false);
+        });
+
+      void reloadVersion;
+      void recordsVersion;
     });
 
     // Restore saved preferences whenever the collection id switches
@@ -759,6 +1330,10 @@ export class TableView {
           this.filters.set(pref?.filters ?? []);
           this.activeSavedFilterId.set(pref?.activeSavedFilterId ?? null);
           this.activeViewId.set(pref?.activeViewId ?? "table");
+          this.visibleColumnIds.set(pref?.visibleColumnIds ?? []);
+          this.tableDensity.set(
+            pref?.tableDensity === "compact" ? "compact" : "comfortable",
+          );
           this.activeViewConfig.set({});
           this.isRestoring = false;
         });
@@ -810,6 +1385,8 @@ export class TableView {
         filters: f,
         activeSavedFilterId: savedId,
         activeViewId: activeView,
+        visibleColumnIds: this.visibleColumnIds(),
+        tableDensity: this.tableDensity(),
       };
 
       this.storage.setItem(this.storageKey(colId), pref);
@@ -867,6 +1444,227 @@ export class TableView {
     this.sortDir.set("desc");
   }
 
+  protected reloadCalendar(): void {
+    this.calendarReloadVersion.update((version) => version + 1);
+  }
+
+  protected reloadTimeline(): void {
+    this.timelineReloadVersion.update((version) => version + 1);
+  }
+
+  protected async loadMoreTimeline(): Promise<void> {
+    const collectionId = this.collectionId();
+    const dateFieldId = this.activeViewConfig().dateFieldId;
+    if (
+      !collectionId ||
+      this.activeViewType() !== "timeline" ||
+      !dateFieldId ||
+      !this.timelineHasMore() ||
+      this.timelineLoadingMore()
+    )
+      return;
+
+    const generation = this.timelineGeneration;
+    const requestId = ++this.timelineLoadRequestId;
+    const page = this.timelinePage() + 1;
+    this.timelineLoadingMore.set(true);
+    this.timelineLoadMoreError.set(null);
+    try {
+      const result = await this.records.list(collectionId, {
+        ...this.timelineParams(
+          dateFieldId,
+          this.search(),
+          this.activeFilters(),
+          this.sortBy(),
+          this.sortDir(),
+        ),
+        page,
+      });
+      if (
+        generation !== this.timelineGeneration ||
+        requestId !== this.timelineLoadRequestId
+      )
+        return;
+
+      this.timelineItems.update((current) => {
+        const ids = new Set(current.map((record) => record.id));
+        return [
+          ...current,
+          ...result.items.filter((record) => {
+            if (ids.has(record.id)) return false;
+            ids.add(record.id);
+            return true;
+          }),
+        ];
+      });
+      this.timelineReferences.update((current) => ({
+        ...current,
+        ...result.references,
+      }));
+      this.timelinePage.set(result.page);
+      this.timelineHasMore.set(
+        result.items.length > 0 && result.page * result.pageSize < result.total,
+      );
+    } catch (error) {
+      if (
+        generation === this.timelineGeneration &&
+        requestId === this.timelineLoadRequestId
+      )
+        this.timelineLoadMoreError.set(
+          problemMessage(error, "Could not load more timeline records."),
+        );
+    } finally {
+      if (
+        generation === this.timelineGeneration &&
+        requestId === this.timelineLoadRequestId
+      )
+        this.timelineLoadingMore.set(false);
+    }
+  }
+
+  private timelineParams(
+    dateFieldId: string,
+    search: string,
+    filters: ApiFilter[],
+    sortBy: string | null,
+    sortDir: "asc" | "desc",
+  ): Record<string, string | number> {
+    const params: Record<string, string | number> = {
+      pageSize: TIMELINE_PAGE_SIZE,
+      sortBy: sortBy ?? dateFieldId,
+      sortDir: sortBy ? sortDir : "asc",
+    };
+    if (search) params["search"] = search;
+    if (filters.length) params["filters"] = JSON.stringify(filters);
+    return params;
+  }
+
+  protected createCalendarEntry(date: Date): void {
+    if (!this.ctx.canEdit()) return;
+    const fieldId = this.activeViewConfig().dateFieldId;
+    const field = fieldId ? this.ctx.fieldsById().get(fieldId) : undefined;
+    if (!field || (field.type !== "date" && field.type !== "dateTime")) {
+      this.notify.error(
+        "Choose an editable date field in the calendar settings before adding records by date.",
+      );
+      return;
+    }
+
+    const initialValue =
+      field.type === "date"
+        ? toIsoDate(date)
+        : new Date(
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate(),
+          ).toISOString();
+    this.ctx.openCreate({ [field.key]: initialValue });
+  }
+
+  private calendarParams(
+    field: Field,
+    month: Date,
+  ): Record<string, string | number> {
+    const filters = [...this.activeFilters()];
+    if (filters.length < 20) {
+      const year = month.getFullYear();
+      const monthIndex = month.getMonth();
+      const start = new Date(year, monthIndex, 1);
+      const nextMonth = new Date(year, monthIndex + 1, 1);
+      const dateOnly = this.catalog.kindFor(field) === "date";
+      const dateValue = (date: Date) =>
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      filters.push({
+        fieldId: field.id,
+        operator: "between",
+        value: dateOnly ? dateValue(start) : start.toISOString(),
+        value2: dateOnly
+          ? dateValue(new Date(year, monthIndex + 1, 0))
+          : new Date(nextMonth.getTime() - 1).toISOString(),
+      });
+    }
+
+    const params: Record<string, string | number> = {
+      ...this.baseParams(),
+      page: 1,
+      pageSize: CALENDAR_PAGE_SIZE,
+    };
+    if (filters.length) params["filters"] = JSON.stringify(filters);
+    else delete params["filters"];
+
+    const sortBy = this.sortBy();
+    if (sortBy) {
+      params["sortBy"] = sortBy;
+      params["sortDir"] = this.sortDir();
+    }
+    return params;
+  }
+
+  private async fetchCalendarRecords(
+    collectionId: string,
+    dateField: Field,
+    month: Date,
+    params: Record<string, string | number>,
+    isCancelled: () => boolean,
+  ): Promise<RecordList | null> {
+    const records = new Map<string, TrackerRecord>();
+    const references: Record<string, RecordReference> = {};
+    let total = 0;
+    let page = 1;
+
+    while (true) {
+      if (isCancelled()) return null;
+      const result = await this.records.list(collectionId, { ...params, page });
+      if (isCancelled()) return null;
+      const previousCount = records.size;
+      total = result.total;
+      for (const record of result.items) records.set(record.id, record);
+      Object.assign(references, result.references);
+      if (
+        records.size >= total ||
+        result.items.length === 0 ||
+        records.size === previousCount
+      )
+        break;
+      page += 1;
+    }
+
+    const items = [...records.values()].filter((record) =>
+      this.recordIsInCalendarMonth(record, dateField, month),
+    );
+    return {
+      items,
+      total: items.length,
+      page: 1,
+      pageSize: CALENDAR_PAGE_SIZE,
+      references,
+    };
+  }
+
+  private recordIsInCalendarMonth(
+    record: TrackerRecord,
+    field: Field,
+    month: Date,
+  ): boolean {
+    const value = record.values[field.key];
+    if (typeof value !== "string" || !value) return false;
+    const dateOnly = this.catalog.kindFor(field) === "date";
+    let date: Date;
+    if (dateOnly) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      date = match
+        ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+        : new Date(value);
+    } else {
+      date = new Date(value);
+    }
+    return (
+      !Number.isNaN(date.getTime()) &&
+      date.getFullYear() === month.getFullYear() &&
+      date.getMonth() === month.getMonth()
+    );
+  }
+
   protected selectView(id: string): void {
     if (id === "table") {
       this.activeViewId.set("table");
@@ -884,16 +1682,20 @@ export class TableView {
       this.search.set(config.search ?? "");
       this.sortBy.set(config.sortBy ?? null);
       this.sortDir.set(config.sortDir ?? "desc");
-      this.filters.set((config.filters ?? []).map((filter) => ({
-        id: crypto.randomUUID(),
-        fieldId: filter.fieldId,
-        op: filter.op,
-        value: filter.value ?? null,
-        value2: filter.value2 ?? null,
-      })));
+      this.filters.set(
+        (config.filters ?? []).map((filter) => ({
+          id: crypto.randomUUID(),
+          fieldId: filter.fieldId,
+          op: filter.op,
+          value: filter.value ?? null,
+          value2: filter.value2 ?? null,
+        })),
+      );
       this.activeSavedFilterId.set(null);
     } catch (error) {
-      this.notify.error(problemMessage(error, "This saved view has invalid settings."));
+      this.notify.error(
+        problemMessage(error, "This saved view has invalid settings."),
+      );
       this.selectView("table");
     }
   }
@@ -907,7 +1709,12 @@ export class TableView {
       ...result.config,
       filters: this.filters()
         .filter((filter) => filter.fieldId && filter.op)
-        .map(({ fieldId, op, value, value2 }) => ({ fieldId, op, value, value2 })),
+        .map(({ fieldId, op, value, value2 }) => ({
+          fieldId,
+          op,
+          value,
+          value2,
+        })),
       sortBy: this.sortBy(),
       sortDir: this.sortDir(),
       search: this.search(),
@@ -918,7 +1725,9 @@ export class TableView {
         type: result.type,
         configJson: JSON.stringify(config),
       });
-      this.savedViews.update((views) => [...views, created].sort((a, b) => a.name.localeCompare(b.name)));
+      this.savedViews.update((views) =>
+        [...views, created].sort((a, b) => a.name.localeCompare(b.name)),
+      );
       this.selectView(created.id);
       this.notify.info("View saved.");
     } catch (err) {
@@ -941,7 +1750,12 @@ export class TableView {
     const config: SavedCollectionViewConfig = {
       filters: this.filters()
         .filter((filter) => filter.fieldId && filter.op)
-        .map(({ fieldId, op, value, value2 }) => ({ fieldId, op, value, value2 })),
+        .map(({ fieldId, op, value, value2 }) => ({
+          fieldId,
+          op,
+          value,
+          value2,
+        })),
       sortBy: this.sortBy(),
       sortDir: this.sortDir(),
       search: this.search(),
@@ -953,11 +1767,34 @@ export class TableView {
         type: result.type,
         configJson: JSON.stringify(config),
       });
-      this.savedViews.update((views) => views.map((item) => item.id === updated.id ? updated : item));
+      this.savedViews.update((views) =>
+        views.map((item) => (item.id === updated.id ? updated : item)),
+      );
       this.activeViewConfig.set(config);
       this.notify.info("View settings updated.");
     } catch (err) {
       this.notify.error(problemMessage(err, "Could not update this view."));
+    }
+  }
+
+  protected async moveKanbanRecord(move: {
+    record: TrackerRecord;
+    value: unknown;
+  }): Promise<void> {
+    if (!this.ctx.canEdit()) return;
+    const fieldId = this.activeViewConfig().groupByFieldId;
+    const field = fieldId ? this.ctx.fieldsById().get(fieldId) : undefined;
+    if (!field || move.record.values[field.key] === move.value) return;
+    try {
+      await this.records.update(
+        move.record.id,
+        { ...move.record.values, [field.key]: move.value },
+        move.record.version,
+      );
+      this.ctx.recordsChanged();
+      this.notify.info("Record moved.");
+    } catch (error) {
+      this.notify.error(problemMessage(error, "Could not move this record."));
     }
   }
 
@@ -992,7 +1829,12 @@ export class TableView {
       ...this.activeViewConfig(),
       filters: this.filters()
         .filter((filter) => filter.fieldId && filter.op)
-        .map(({ fieldId, op, value, value2 }) => ({ fieldId, op, value, value2 })),
+        .map(({ fieldId, op, value, value2 }) => ({
+          fieldId,
+          op,
+          value,
+          value2,
+        })),
       sortBy: this.sortBy(),
       sortDir: this.sortDir(),
       search: this.search(),
@@ -1003,11 +1845,15 @@ export class TableView {
         type: view.type,
         configJson: JSON.stringify(config),
       });
-      this.savedViews.update((views) => views.map((item) => item.id === updated.id ? updated : item));
+      this.savedViews.update((views) =>
+        views.map((item) => (item.id === updated.id ? updated : item)),
+      );
       this.activeViewConfig.set(config);
       this.notify.info("View changes saved.");
     } catch (err) {
-      this.notify.error(problemMessage(err, "Could not save changes to this view."));
+      this.notify.error(
+        problemMessage(err, "Could not save changes to this view."),
+      );
     }
   }
 
@@ -1023,11 +1869,15 @@ export class TableView {
     if (!confirmed) return;
     try {
       await this.savedViewsApi.delete(collectionId, view.id);
-      this.savedViews.update((views) => views.filter((item) => item.id !== view.id));
+      this.savedViews.update((views) =>
+        views.filter((item) => item.id !== view.id),
+      );
       this.selectView("table");
       this.notify.info("Saved view deleted.");
     } catch (err) {
-      this.notify.error(problemMessage(err, "Could not delete the saved view."));
+      this.notify.error(
+        problemMessage(err, "Could not delete the saved view."),
+      );
     }
   }
 
