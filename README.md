@@ -16,6 +16,7 @@ Angular web client for Personal Tracker, a flexible personal data-management app
 
 - **Custom Collections & Records:** Create trackers with typed fields (`Text`, `LongText`, `Number`, `Currency`, `Date`, `DateTime`, `Boolean`, `Select`, `MultiSelect`, `Rating`, `Reference`, `MultiReference`, and `Url`).
 - **Tracker icons:** Choose from 135 searchable, categorized vector icons or keep using emoji; existing emoji icons remain supported.
+- **Quick Add & Global Search:** Create a record from any page, or search tracker names and records from the header with `Ctrl+K` / `⌘K`.
 - **Fixed-Viewport Workspace:** Desktop table view (`nz-table`) and mobile card view share a bounded viewport layout with independent data scrolling and fixed pagination footers.
 - **Filtering, Sorting & Presets:** Multi-condition filter drawer, column/field sorting, local per-collection filter/sort persistence, and backend-synced saved filter presets.
 - **Summary & Aggregations:** Dedicated collection summary view computing field counts, sums, averages, minimums, and maximums.

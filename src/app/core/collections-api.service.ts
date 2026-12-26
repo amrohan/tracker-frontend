@@ -26,6 +26,10 @@ export class CollectionsApi {
     return res;
   }
 
+  async get(id: string): Promise<CollectionDetail> {
+    return firstValueFrom(this.http.get<CollectionDetail>(`/api/collections/${id}`));
+  }
+
   async update(id: string, body: { name?: string; description?: string; icon?: string }) {
     const res = await firstValueFrom(this.http.patch<CollectionDetail>(`/api/collections/${id}`, body));
     this.cache.invalidateCollection(id);

@@ -129,6 +129,7 @@ export class HttpCacheService {
     this.invalidate('/api/collections');
     this.invalidate(`/api/collections/${collectionId}/records`);
     this.invalidate(`/api/collections/${collectionId}/summary`);
+    this.invalidate('/api/search');
   }
 
   /**
@@ -136,6 +137,7 @@ export class HttpCacheService {
    */
   invalidateForMutation(req: HttpRequest<unknown>, responseBody?: unknown): void {
     const url = req.url;
+    this.invalidate('/api/search');
 
     // Collections list created: POST /api/collections
     if (url.endsWith('/api/collections')) {
@@ -199,6 +201,10 @@ export class HttpCacheService {
 
   private getTtlForUrl(url: string): number {
     if (url.includes('/api/meta/')) return 60 * 60 * 1000; // 1 hour for static metadata
+    if (url.includes('/api/search')) return 30 * 1000; // search results can change through another collaborator
+    if (url.includes('/api/collections/') && (
+      url.includes('/records') || url.includes('/summary')
+    )) return 30 * 1000; // records can change through another collaborator
     return this.defaultTtl; // 5 minutes default
   }
 

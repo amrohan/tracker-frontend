@@ -1,10 +1,13 @@
 import { httpResource } from "@angular/common/http";
 import {
   Component,
+  DestroyRef,
+  HostListener,
   computed,
   inject,
   signal,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   Router,
   RouterLink,
@@ -17,12 +20,17 @@ import { NzDrawerModule } from "ng-zorro-antd/drawer";
 import { NzDropdownModule } from "ng-zorro-antd/dropdown";
 import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzMenuModule } from "ng-zorro-antd/menu";
+import { NzModalService } from "ng-zorro-antd/modal";
 import { NzTooltipModule } from "ng-zorro-antd/tooltip";
 
 import { AuthService } from "../../core/auth.service";
 import { HeaderService } from "../../core/header.service";
 import { CollectionSummary } from "../../core/models";
+import { Notify } from "../../core/notify.service";
+import { QuickAddService } from "../../core/quick-add.service";
 import { NzThemeType, ThemeService } from "../../core/theme.service";
+import { GlobalSearchDialog, GlobalSearchSelection } from "../../shared/global-search-dialog";
+import { QuickAddDialog } from "../../shared/quick-add-dialog";
 import { TrackerIcon } from "../../shared/tracker-icon";
 
 @Component({
@@ -113,6 +121,36 @@ import { TrackerIcon } from "../../shared/tracker-icon";
 
           <!-- Right: Theme Toggle & Account Menu -->
           <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              nz-button
+              nzType="text"
+              type="button"
+              (click)="openGlobalSearch()"
+              aria-label="Search trackers and records"
+              [disabled]="globalSearchOpen()"
+              nz-tooltip
+              nzTooltipTitle="Search (⌘K / Ctrl+K)"
+              class="header-action inline-flex! items-center! justify-center! gap-1.5! h-8! md:h-9! px-2! md:px-2.5! text-text-secondary!"
+            >
+              <nz-icon nzType="search" />
+              <span class="hidden lg:inline text-sm">Search</span>
+            </button>
+
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              (click)="openQuickAdd()"
+              aria-label="Quick add a record"
+              [disabled]="quickAddOpen()"
+              nz-tooltip
+              nzTooltipTitle="Quick add"
+              class="header-action inline-flex! items-center! justify-center! gap-1.5! h-8! md:h-9! px-2! md:px-2.5! rounded-lg!"
+            >
+              <nz-icon nzType="plus" />
+              <span class="hidden lg:inline text-sm">Quick add</span>
+            </button>
+
             <button
               nz-button
               nzType="text"
@@ -433,6 +471,10 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
   protected readonly header = inject(HeaderService);
   private readonly router = inject(Router);
+  private readonly modal = inject(NzModalService);
+  private readonly quickAdd = inject(QuickAddService);
+  private readonly notify = inject(Notify);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly collections = httpResource<CollectionSummary[]>(
     () => "/api/collections",
@@ -443,6 +485,100 @@ export class Shell {
   );
 
   protected readonly mobileMenuOpen = signal<boolean>(false);
+  protected readonly globalSearchOpen = signal(false);
+  protected readonly quickAddOpen = signal(false);
+
+  @HostListener("window:keydown", ["$event"])
+  protected onGlobalShortcut(event: KeyboardEvent): void {
+    if (
+      (event.metaKey || event.ctrlKey) &&
+      !event.altKey &&
+      event.key.toLowerCase() === "k"
+    ) {
+      event.preventDefault();
+      this.openGlobalSearch();
+    }
+  }
+
+  protected openGlobalSearch(): void {
+    if (this.globalSearchOpen()) return;
+    this.globalSearchOpen.set(true);
+    const modalRef = this.modal.create<
+      GlobalSearchDialog,
+      { collections: CollectionSummary[] },
+      GlobalSearchSelection
+    >({
+      nzContent: GlobalSearchDialog,
+      nzData: { collections: this.collectionsList() },
+      nzFooter: null,
+      nzWidth: 680,
+      nzStyle: { maxWidth: "95vw" },
+      nzBodyStyle: { padding: "0", overflow: "hidden" },
+    });
+
+    modalRef.afterClose
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((selection) => {
+        this.globalSearchOpen.set(false);
+        if (selection) void this.openSearchSelection(selection);
+      });
+  }
+
+  protected openQuickAdd(): void {
+    if (this.quickAddOpen()) return;
+    this.quickAddOpen.set(true);
+    const modalRef = this.modal.create<
+      QuickAddDialog,
+      { collections: CollectionSummary[] },
+      string
+    >({
+      nzContent: QuickAddDialog,
+      nzData: { collections: this.collectionsList() },
+      nzFooter: null,
+      nzWidth: 440,
+      nzStyle: { maxWidth: "95vw" },
+    });
+
+    modalRef.afterClose
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((collectionId) => {
+        this.quickAddOpen.set(false);
+        if (collectionId) void this.navigateToQuickAdd(collectionId);
+      });
+  }
+
+  private async navigateToQuickAdd(collectionId: string): Promise<void> {
+    try {
+      const navigated = await this.router.navigate(["/collections", collectionId]);
+      if (!navigated) {
+        this.notify.error("Could not open that tracker.");
+        return;
+      }
+      this.quickAdd.request(collectionId);
+    } catch {
+      this.notify.error("Could not open that tracker.");
+    }
+  }
+
+  private async openSearchSelection(
+    selection: GlobalSearchSelection,
+  ): Promise<void> {
+    try {
+      const commands =
+        selection.type === "record"
+          ? [
+              "/collections",
+              selection.collectionId,
+              "records",
+              selection.recordId,
+            ]
+          : ["/collections", selection.collectionId];
+      const navigated = await this.router.navigate(commands);
+      if (!navigated) this.notify.error("Could not open that search result.");
+    } catch {
+      this.notify.error("Could not open that search result.");
+    }
+  }
 
   protected readonly themes: {
     type: NzThemeType;

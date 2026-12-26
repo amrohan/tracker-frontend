@@ -20,6 +20,7 @@ import { Cover, CoverSelection } from "../../core/models";
 import { Notify } from "../../core/notify.service";
 import { HeaderService } from "../../core/header.service";
 import { WebShareService } from "../../core/web-share.service";
+import { QuickAddService } from "../../core/quick-add.service";
 import { ConfirmDialog } from "../../shared/confirm-dialog";
 import { CoverPickerDialog } from "../../shared/cover-picker-dialog";
 import { CoverView } from "../../shared/cover-view";
@@ -347,6 +348,7 @@ export class CollectionPage {
   private readonly router = inject(Router);
   private readonly header = inject(HeaderService);
   private readonly webShare = inject(WebShareService);
+  private readonly quickAdd = inject(QuickAddService);
 
   constructor() {
     effect(() => {
@@ -356,6 +358,23 @@ export class CollectionPage {
         this.webShare.setRecentTrackerId(c.id);
       } else {
         this.header.clear();
+      }
+    });
+
+    effect(() => {
+      const collection = this.ctx.detail.value();
+      if (!collection || !this.quickAdd.consume(collection.id)) return;
+      if (collection.fields.length > 0 && collection.role !== "viewer") {
+        this.ctx.openCreate();
+      }
+    });
+
+    effect(() => {
+      if (
+        this.ctx.detail.error() &&
+        this.quickAdd.pendingCollectionId() === this.id()
+      ) {
+        this.quickAdd.clear();
       }
     });
 

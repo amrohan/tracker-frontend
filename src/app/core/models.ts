@@ -159,6 +159,16 @@ export interface RecordList {
   pageSize: number;
   references: Record<string, RecordReference>;
 }
+export interface GlobalSearchRecord {
+  collectionId: string;
+  collectionName: string;
+  collectionIcon: string;
+  titleFieldKey?: string | null;
+  record: TrackerRecord;
+}
+export interface GlobalSearchResponse {
+  records: GlobalSearchRecord[];
+}
 export interface RecordDetail {
   record: TrackerRecord;
   references: Record<string, RecordReference>;

@@ -35,7 +35,10 @@ export class RecordsApi {
     for (const [key, value] of Object.entries(params))
       httpParams = httpParams.set(key, String(value));
     return firstValueFrom(
-      this.http.get<RecordList>(`/api/collections/${collectionId}/records`, { params: httpParams }),
+      this.http.get<RecordList>(
+        `/api/collections/${collectionId}/records`,
+        { params: httpParams },
+      ),
     );
   }
 
