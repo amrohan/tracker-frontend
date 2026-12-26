@@ -46,19 +46,30 @@ import { CollectionCard } from "./collection-card";
               }
             </div>
 
-            <!-- Primary New Tracker Action (Desktop text+icon, Mobile crisp icon button) -->
-            <a
-              nz-button
-              nzType="primary"
-              routerLink="/collections/new"
-              aria-label="New tracker"
-              nz-tooltip
-              nzTooltipTitle="Create new tracker"
-              class="inline-flex! items-center! justify-center! gap-1.5! w-9! h-9! p-0! sm:w-auto! sm:h-9! sm:px-3.5! rounded-lg! font-semibold! shrink-0"
-            >
-              <nz-icon nzType="plus" />
-              <span class="hidden! sm:inline!">New tracker</span>
-            </a>
+            <div class="flex items-center gap-2 shrink-0">
+              <a
+                nz-button
+                nzType="default"
+                routerLink="/insights"
+                aria-label="Open insights"
+                class="inline-flex! items-center! justify-center! gap-1.5! w-9! h-9! p-0! sm:w-auto! sm:h-9! sm:px-3.5! rounded-lg! font-medium shrink-0"
+              >
+                <nz-icon nzType="line-chart" />
+                <span class="hidden! sm:inline!">Insights</span>
+              </a>
+              <a
+                nz-button
+                nzType="primary"
+                routerLink="/collections/new"
+                aria-label="New tracker"
+                nz-tooltip
+                nzTooltipTitle="Create new tracker"
+                class="inline-flex! items-center! justify-center! gap-1.5! w-9! h-9! p-0! sm:w-auto! sm:h-9! sm:px-3.5! rounded-lg! font-semibold shrink-0"
+              >
+                <nz-icon nzType="plus" />
+                <span class="hidden! sm:inline!">New tracker</span>
+              </a>
+            </div>
           </div>
 
           @if (all().length > 0) {

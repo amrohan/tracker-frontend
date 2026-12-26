@@ -66,6 +66,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "insights",
+        loadComponent: () =>
+          import("./features/dashboard/insights-page").then(
+            (m) => m.InsightsPage,
+          ),
+      },
+      {
         path: "share-target",
         loadComponent: () =>
           import("./features/share-target/share-target-page").then(

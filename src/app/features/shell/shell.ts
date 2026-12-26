@@ -165,6 +165,12 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
             <span class="font-medium">All trackers</span>
           </a>
         </li>
+        <li nz-menu-item>
+          <a routerLink="/insights" class="flex items-center gap-2.5 text-inherit">
+            <nz-icon nzType="line-chart" />
+            <span class="font-medium">Insights</span>
+          </a>
+        </li>
         @if (collectionsList().length > 0) {
           <li nz-menu-divider></li>
           <li nz-menu-group nzTitle="Trackers">
@@ -290,6 +296,16 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
           >
             <nz-icon nzType="appstore" />
             <span>All trackers</span>
+          </a>
+
+          <a
+            routerLink="/insights"
+            (click)="mobileMenuOpen.set(false)"
+            routerLinkActive="bg-primary-container text-on-primary-container font-semibold"
+            class="flex items-center gap-3 px-3 py-2.5 min-h-11 rounded-lg text-text no-underline hover:bg-surface-container-high"
+          >
+            <nz-icon nzType="line-chart" />
+            <span>Insights</span>
           </a>
 
           <a
