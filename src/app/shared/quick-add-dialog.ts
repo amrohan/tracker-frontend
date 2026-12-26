@@ -17,9 +17,6 @@ export interface QuickAddDialogData {
   template: `
     <div class="dialog">
       <header class="dialog-header">
-        <div class="dialog-icon" aria-hidden="true">
-          <nz-icon nzType="plus" />
-        </div>
         <div>
           <h2>Quick add</h2>
           <p>Choose a tracker for your new record.</p>
@@ -186,8 +183,7 @@ export class QuickAddDialog {
 
   protected readonly editableCollections = computed(() =>
     this.data.collections.filter(
-      (collection) =>
-        collection.fieldCount > 0 && collection.role !== "viewer",
+      (collection) => collection.fieldCount > 0 && collection.role !== "viewer",
     ),
   );
 

@@ -43,9 +43,6 @@ interface GlobalRecordResult {
   template: `
     <div class="search-dialog">
       <header class="search-header">
-        <div class="search-mark" aria-hidden="true">
-          <nz-icon nzType="search" />
-        </div>
         <div class="search-heading">
           <h2>Search Personal Tracker</h2>
           <p>Find trackers and records in one place.</p>
@@ -429,7 +426,8 @@ export class GlobalSearchDialog {
         map(([query, retry]) => ({ query: query.trim(), retry })),
         distinctUntilChanged(
           (previous, current) =>
-            previous.query === current.query && previous.retry === current.retry,
+            previous.query === current.query &&
+            previous.retry === current.retry,
         ),
         switchMap(({ query }) => {
           this.recordResults.set([]);
@@ -466,7 +464,10 @@ export class GlobalSearchDialog {
   }
 
   protected selectCollection(collectionId: string): void {
-    this.modalRef.close({ type: "collection", collectionId } satisfies GlobalSearchSelection);
+    this.modalRef.close({
+      type: "collection",
+      collectionId,
+    } satisfies GlobalSearchSelection);
   }
 
   protected selectRecord(result: GlobalRecordResult): void {
