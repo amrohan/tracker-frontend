@@ -21,6 +21,7 @@ Angular web client for Personal Tracker, a flexible personal data-management app
 - **Import & Export:** Interactive CSV/Excel column mapping and validation for bulk imports, plus filtered CSV export.
 - **Sharing & Collaboration:** Public read-only collection links with optional expiry, individually revocable record links with owner-selected sign-in or anonymous access, collaborator invites with `Viewer` / `Editor` roles, and record export as text, PNG card image, print/PDF, or direct link.
 - **Theming:** Light, dark, and system appearance modes paired with 9 accent color themes (`Daybreak Blue`, `Cyan`, `Purple`, `Magenta`, `Green`, `Orange`, `Red`, `Geek Blue`, `Gold`).
+- **Design system:** Shared typography, surfaces, controls, and page primitives with light/dark token support.
 - **Authentication:** Sign in, registration, automatic JWT access-token refresh via HTTP interceptor, forgot-password flow, and password reset.
 
 ## Project Structure
@@ -40,7 +41,7 @@ frontend/
 │       │   ├── auth/           # Login, register, forgot-password, reset-password
 │       │   ├── builder/        # Collection and custom field schema editor
 │       │   ├── collection/     # Table, cards, toolbar, filter drawer, presets, summary view
-│       │   ├── dashboard/      # Tracker overview, search, sorting, collection cards
+│       │   ├── dashboard/      # Tracker overview, insights, search, sorting, collection cards
 │       │   ├── import/         # CSV/Excel parsing and field mapping workflow
 │       │   ├── public-view/    # Read-only shared link view and collaborator invite acceptance
 │       │   ├── records/        # Record drawer and dynamic typed form fields
@@ -54,6 +55,15 @@ frontend/
 ├── set-env.js                  # Generates environment.production.ts from API_URL
 └── package.json
 ```
+
+### Shared styling
+
+`src/styles.scss` owns the global color, surface, typography, and NG-ZORRO
+tokens and overrides. `src/tailwind.css` maps those semantic tokens to Tailwind
+and provides shared page and card classes such as `app-page-shell`,
+`app-page-title`, `app-section-title`, and `surface-card`. Prefer these shared
+primitives and Tailwind utilities in feature templates; keep component styles
+for layout or visuals that are specific to that feature.
 
 ## Prerequisites
 

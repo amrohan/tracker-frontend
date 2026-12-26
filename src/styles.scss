@@ -1,4 +1,7 @@
 :root {
+  --app-font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --app-font-display: "Bricolage Grotesque", "Figtree", ui-sans-serif, system-ui, sans-serif;
+
   --ant-primary-color: #1890ff;
   --ant-primary-color-hover: #40a9ff;
   --ant-primary-color-active: #096dd9;
@@ -17,13 +20,13 @@
 
   /* Surfaces & Layout (Light - Clean Notion/Things 3 aesthetic) */
   --app-surface: #ffffff;
-  --app-surface-container: #f9fafb;
+  --app-surface-container: #f6f7fb;
   --app-surface-container-low: #ffffff;
-  --app-surface-container-high: #f3f4f6;
-  --app-sidebar: #f8f9fa;
-  --app-sidebar-border: #e9ecef;
-  --app-outline: #e5e7eb;
-  --app-outline-variant: #f0f2f5;
+  --app-surface-container-high: #eff2f7;
+  --app-sidebar: #f6f7fb;
+  --app-sidebar-border: #e9edf3;
+  --app-outline: #dfe4ec;
+  --app-outline-variant: #e9edf3;
 
   /* Typography */
   --app-text: #111827;
@@ -59,10 +62,10 @@
   /* Border Radii */
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 22px;
   --radius-full: 9999px;
 
   /* Transitions */
@@ -102,13 +105,13 @@
 html[data-theme="dark"],
 html[data-theme="dark"] body {
   --app-surface: #0e1015;
-  --app-surface-container: #16181f;
-  --app-surface-container-low: #12141a;
-  --app-surface-container-high: #1e222b;
+  --app-surface-container: #181b23;
+  --app-surface-container-low: #13161d;
+  --app-surface-container-high: #20242e;
   --app-sidebar: #111319;
   --app-sidebar-border: #1f232c;
-  --app-outline: #272b35;
-  --app-outline-variant: #1f232c;
+  --app-outline: #303541;
+  --app-outline-variant: #252a34;
 
   --app-text: #f3f4f6;
   --app-text-secondary: #9ca3af;
@@ -219,16 +222,10 @@ body {
 }
 
 html {
-  font-size: 14px;
+  font-size: 16px;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
-}
-
-@media (max-width: 767px) {
-  html {
-    font-size: 15px;
-  }
 }
 
 button,
@@ -241,9 +238,7 @@ body {
   margin: 0;
   background: var(--app-surface-container);
   color: var(--app-text);
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Figtree",
-    "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--app-font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -266,43 +261,38 @@ body {
 // TYPOGRAPHY
 // ================================================================
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family:
-    "Bricolage Grotesque",
-    "Figtree",
-    -apple-system,
-    system-ui,
-    sans-serif;
-  margin: 0;
-  color: var(--app-text);
-  letter-spacing: -0.025em;
-  font-weight: 600;
-}
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    color: var(--app-text);
+    font-weight: 600;
+  }
 
-h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
 
-h2 {
-  font-size: 1.35rem;
-  line-height: 1.3;
-}
+  h2 {
+    font-size: 1.5rem;
+    line-height: 1.3;
+  }
 
-h3 {
-  font-size: 1.15rem;
-  line-height: 1.35;
-}
+  h3 {
+    font-size: 1.25rem;
+    line-height: 1.35;
+  }
 
-p {
-  margin-top: 0;
-  color: var(--app-text-secondary);
+  p {
+    margin-top: 0;
+    color: var(--app-text-secondary);
+  }
 }
 
 a {
@@ -420,18 +410,6 @@ a {
 // ================================================================
 // SURFACE CARD & EMPTY STATE (Linear / Things 3 style)
 // ================================================================
-
-.surface-card {
-  background: var(--app-surface);
-  border: 1px solid var(--app-outline);
-  border-radius: var(--radius-xl);
-  padding: 20px;
-  box-shadow: var(--app-shadow-xs);
-  transition:
-    background-color var(--transition-normal),
-    border-color var(--transition-normal),
-    box-shadow var(--transition-normal);
-}
 
 .empty-state {
   display: flex;
@@ -602,6 +580,9 @@ a {
 /* Inputs & Form Controls */
 .ant-input,
 .ant-input-affix-wrapper,
+.ant-input-number,
+.ant-input-number-affix-wrapper,
+.ant-picker,
 .ant-select-selector {
   border-radius: var(--radius-md) !important;
   border-color: var(--app-outline) !important;
@@ -617,9 +598,32 @@ a {
 .ant-input:focus,
 .ant-input-focused,
 .ant-input-affix-wrapper-focused,
+.ant-input-number-focused,
+.ant-input-number-affix-wrapper-focused,
+.ant-picker-focused,
 .ant-select-focused .ant-select-selector {
   border-color: var(--app-primary) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-primary) 18%, transparent) !important;
+}
+
+.ant-input-number-input,
+.ant-picker-input > input,
+.ant-input-affix-wrapper > input {
+  color: var(--app-text) !important;
+}
+
+.ant-input::placeholder,
+.ant-input-number-input::placeholder,
+.ant-picker-input > input::placeholder {
+  color: var(--app-text-muted) !important;
+}
+
+.ant-input[disabled],
+.ant-input-number-disabled,
+.ant-picker-disabled,
+.ant-select-disabled .ant-select-selector {
+  background: var(--app-surface-container) !important;
+  color: var(--app-text-muted) !important;
 }
 
 .ant-select-dropdown {

@@ -34,7 +34,7 @@ import { CollectionCard } from "./collection-card";
         <header class="flex flex-col gap-3 mb-4 sm:mb-5">
           <div class="flex items-center justify-between gap-3">
             <div class="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-3 min-w-0">
-              <h1 class="m-0 text-xl sm:text-2xl font-bold tracking-tight text-text leading-tight">
+              <h1 class="app-page-title m-0 text-xl sm:text-2xl leading-tight">
                 Trackers
               </h1>
               @if (all().length > 0) {

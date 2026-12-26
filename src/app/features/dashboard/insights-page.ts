@@ -25,15 +25,15 @@ import { CollectionSummary } from "../../core/models";
               <nz-icon nzType="arrow-left" />
             </a>
             <div>
-              <span class="eyebrow">OVERVIEW</span>
-              <h1>Insights</h1>
-              <p>See how your trackers are growing and changing.</p>
+              <span class="app-eyebrow">OVERVIEW</span>
+              <h1 class="app-page-title text-[clamp(1.65rem,3vw,2rem)]">
+                Insights
+              </h1>
+              <p class="app-page-description">
+                See how your trackers are growing and changing.
+              </p>
             </div>
           </div>
-          <a nz-button nzType="default" routerLink="/">
-            <nz-icon nzType="appstore" />
-            <span>View trackers</span>
-          </a>
         </header>
 
         @if (collections.isLoading() && !collections.hasValue()) {
@@ -99,8 +99,10 @@ import { CollectionSummary } from "../../core/models";
             <article class="chart-card">
               <header class="chart-header">
                 <div>
-                  <h2>Records by tracker</h2>
-                  <p>Your five largest trackers and the remaining total.</p>
+                  <h2 class="app-section-title">Records by tracker</h2>
+                  <p class="app-section-description">
+                    Your five largest trackers and the remaining total.
+                  </p>
                 </div>
                 <span class="chart-icon"><nz-icon nzType="bar-chart" /></span>
               </header>
@@ -141,8 +143,10 @@ import { CollectionSummary } from "../../core/models";
             <article class="chart-card">
               <header class="chart-header">
                 <div>
-                  <h2>Latest tracker activity</h2>
-                  <p>Trackers grouped by the week of their latest activity.</p>
+                  <h2 class="app-section-title">Latest tracker activity</h2>
+                  <p class="app-section-description">
+                    Trackers grouped by the week of their latest activity.
+                  </p>
                 </div>
                 <span class="chart-icon"><nz-icon nzType="line-chart" /></span>
               </header>
@@ -181,8 +185,10 @@ import { CollectionSummary } from "../../core/models";
           <section class="detail-section" aria-label="Tracker details">
             <header>
               <div>
-                <h2>Your trackers</h2>
-                <p>Open a tracker to continue working with its records.</p>
+                <h2 class="app-section-title">Your trackers</h2>
+                <p class="app-section-description">
+                  Open a tracker to continue working with its records.
+                </p>
               </div>
               <a nz-button nzType="text" routerLink="/">
                 Browse all
@@ -232,82 +238,66 @@ import { CollectionSummary } from "../../core/models";
       padding: 28px 24px calc(32px + env(safe-area-inset-bottom));
     }
 
-    .page-header,
-    .title-group,
-    .chart-header,
-    .detail-section > header {
-      display: flex;
-      align-items: center;
-    }
-
-    .page-header,
-    .detail-section > header {
-      justify-content: space-between;
-      gap: 16px;
+    .page-header {
+      margin-bottom: 20px;
     }
 
     .title-group {
+      display: flex;
+      align-items: center;
       gap: 12px;
       min-width: 0;
     }
 
     .title-group h1 {
       margin: 1px 0 2px;
-      color: var(--app-text);
-      font-size: 1.65rem;
-      font-weight: 700;
-      line-height: 1.15;
     }
 
-    .title-group p,
-    .detail-section > header p {
-      margin: 0;
-      color: var(--app-text-muted);
-      font-size: 0.84rem;
-    }
-
-    .eyebrow {
-      color: var(--app-primary);
-      font-size: 0.65rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
+    .title-group p {
+      margin: 4px 0 0;
     }
 
     .metrics {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 24px;
+      gap: 14px;
     }
 
     .metric-card,
     .chart-card,
     .detail-section {
       min-width: 0;
-      border: 1px solid var(--app-outline-variant);
-      border-radius: 16px;
+      border: 1px solid var(--app-outline);
+      border-radius: var(--radius-xl);
       background: var(--app-surface);
+      box-shadow: var(--app-shadow-xs);
     }
 
     .metric-card {
       display: flex;
       align-items: center;
-      gap: 14px;
-      padding: 17px 18px;
+      gap: 13px;
+      min-height: 100px;
+      padding: 18px;
+      transition:
+        border-color var(--transition-fast),
+        background-color var(--transition-fast),
+        box-shadow var(--transition-fast);
     }
 
     .metric-card.primary {
-      border-color: color-mix(in srgb, var(--app-primary) 40%, var(--app-outline-variant));
+      border-color: color-mix(in srgb, var(--app-primary) 30%, var(--app-outline));
+      background: color-mix(in srgb, var(--app-primary-container) 30%, var(--app-surface));
     }
 
     .metric-icon,
     .chart-icon {
       display: grid;
-      flex: 0 0 40px;
-      width: 40px;
-      height: 40px;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
       place-items: center;
-      border-radius: 12px;
+      border-radius: 13px;
       background: var(--app-surface-container);
       color: var(--app-primary);
       font-size: 1rem;
@@ -320,51 +310,55 @@ import { CollectionSummary } from "../../core/models";
 
     .metric-copy {
       display: grid;
-      gap: 4px;
+      gap: 7px;
       min-width: 0;
     }
 
     .metric-copy > span {
-      color: var(--app-text-muted);
-      font-size: 0.78rem;
+      color: var(--app-text-secondary);
+      font-size: 0.82rem;
+      font-weight: 500;
+      line-height: 1.35;
     }
 
     .metric-copy strong {
       color: var(--app-text);
-      font-size: 1.45rem;
+      font-size: 1.65rem;
       font-variant-numeric: tabular-nums;
       line-height: 1.1;
+      letter-spacing: -0.035em;
     }
 
     .charts {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-      margin-top: 14px;
+      align-items: stretch;
+      gap: 16px;
+      margin-top: 16px;
     }
 
     .chart-card {
+      display: flex;
+      flex-direction: column;
+      min-height: 280px;
       padding: 20px;
     }
 
     .chart-header {
+      display: flex;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
+    }
+
+    .chart-header > div {
+      min-width: 0;
     }
 
     .chart-header h2,
     .detail-section > header h2 {
       margin: 0;
-      color: var(--app-text);
-      font-size: 0.98rem;
-      font-weight: 650;
-    }
-
-    .chart-header p {
-      margin: 4px 0 0;
-      color: var(--app-text-muted);
-      font-size: 0.78rem;
     }
 
     .chart-icon {
@@ -383,9 +377,9 @@ import { CollectionSummary } from "../../core/models";
 
     .record-row {
       display: grid;
-      grid-template-columns: minmax(88px, 1fr) minmax(35px, 1.6fr) auto;
+      grid-template-columns: minmax(0, 1fr) minmax(52px, 1.35fr) auto;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
     }
 
@@ -432,13 +426,14 @@ import { CollectionSummary } from "../../core/models";
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
       align-items: end;
-      gap: 10px;
+      gap: 12px;
       height: 150px;
+      margin-top: auto;
     }
 
     .activity-column {
       display: grid;
-      grid-template-rows: 18px minmax(0, 1fr) 22px;
+      grid-template-rows: 18px minmax(0, 1fr) 30px;
       justify-items: center;
       align-items: end;
       gap: 5px;
@@ -471,17 +466,18 @@ import { CollectionSummary } from "../../core/models";
 
     .activity-label {
       max-width: 100%;
-      overflow: hidden;
       color: var(--app-text-muted);
-      font-size: 0.65rem;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      font-size: 0.7rem;
+      line-height: 1.2;
+      text-align: center;
+      overflow-wrap: anywhere;
     }
 
     .chart-note {
       margin: 16px 0 0;
       color: var(--app-text-muted);
-      font-size: 0.72rem;
+      font-size: 0.75rem;
+      line-height: 1.5;
     }
 
     .chart-placeholder {
@@ -495,16 +491,19 @@ import { CollectionSummary } from "../../core/models";
 
     .detail-section {
       margin-top: 14px;
-      padding: 18px 20px 8px;
+      padding: 20px 22px 8px;
     }
 
     .detail-section > header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
       padding-bottom: 14px;
     }
 
     .detail-section > header p {
       margin-top: 3px;
-      font-size: 0.76rem;
     }
 
     .tracker-list {
@@ -515,10 +514,11 @@ import { CollectionSummary } from "../../core/models";
       display: flex;
       align-items: center;
       gap: 12px;
-      min-height: 54px;
+      min-height: 58px;
       border-bottom: 1px solid var(--app-outline-variant);
       color: var(--app-text);
       text-decoration: none;
+      transition: color var(--transition-fast);
     }
 
     .tracker-row:last-child {
@@ -541,7 +541,7 @@ import { CollectionSummary } from "../../core/models";
       flex: 1 1 auto;
       min-width: 0;
       overflow: hidden;
-      font-size: 0.84rem;
+      font-size: 0.9rem;
       font-weight: 600;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -615,102 +615,113 @@ import { CollectionSummary } from "../../core/models";
 
     @media (max-width: 767px) {
       .page-content {
-        padding: 18px 12px calc(24px + env(safe-area-inset-bottom));
+        padding: 20px 16px calc(28px + env(safe-area-inset-bottom));
       }
 
       .page-header {
-        align-items: flex-start;
-      }
-
-      .page-header > a {
-        padding-inline: 8px;
+        margin-bottom: 18px;
       }
 
       .title-group {
-        gap: 5px;
-      }
-
-      .title-group h1 {
-        font-size: 1.35rem;
+        align-items: flex-start;
+        gap: 10px;
       }
 
       .title-group p {
-        max-width: 220px;
-        font-size: 0.75rem;
+        max-width: 34ch;
       }
 
       .metrics {
-        gap: 7px;
-        margin-top: 18px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
       }
 
       .metric-card {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 8px;
-        padding: 10px;
-        border-radius: 12px;
+        min-height: 84px;
+        gap: 10px;
+        padding: 13px;
       }
 
       .metric-icon {
-        flex-basis: 30px;
-        width: 30px;
-        height: 30px;
-        border-radius: 9px;
-        font-size: 0.82rem;
+        flex-basis: 34px;
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        font-size: 0.9rem;
       }
 
       .metric-copy > span {
-        min-height: 2.2em;
-        font-size: 0.66rem;
-        line-height: 1.2;
+        font-size: 0.76rem;
       }
 
       .metric-copy strong {
-        font-size: 1.15rem;
+        font-size: 1.35rem;
+      }
+
+      .metric-card:last-child {
+        grid-column: 1 / -1;
       }
 
       .charts {
         grid-template-columns: 1fr;
-        gap: 9px;
-        margin-top: 9px;
+        gap: 12px;
+        margin-top: 12px;
       }
 
       .chart-card {
-        padding: 14px;
-        border-radius: 13px;
+        min-height: 250px;
+        padding: 17px;
       }
 
       .chart-header {
-        margin-bottom: 15px;
+        margin-bottom: 18px;
       }
 
       .activity-chart {
-        height: 128px;
-        gap: 6px;
+        height: 140px;
+        gap: 8px;
       }
 
       .detail-section {
-        padding: 14px 12px 4px;
-        border-radius: 13px;
+        padding: 16px 16px 4px;
       }
 
       .detail-section > header {
-        gap: 6px;
+        gap: 10px;
       }
 
-      .detail-section > header p {
-        max-width: 220px;
-        line-height: 1.35;
+      .detail-section > header > div {
+        min-width: 0;
       }
 
       .tracker-row {
         gap: 8px;
-        min-height: 50px;
+        min-height: 54px;
       }
 
       .tracker-record-count {
         font-size: 0.68rem;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .metric-card:last-child {
+        grid-column: auto;
+      }
+
+      .activity-chart {
+        gap: 5px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .detail-section > header {
+        align-items: flex-start;
+        flex-direction: column;
       }
     }
   `,
