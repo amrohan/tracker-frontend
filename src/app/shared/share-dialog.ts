@@ -19,6 +19,7 @@ import { RecordShareLink } from "../core/models";
 import { SharingApi } from "../core/sharing-api.service";
 import { ThemeService } from "../core/theme.service";
 import { WebShareService } from "../core/web-share.service";
+import { TrackerIcon, trackerIconFallback } from "./tracker-icon";
 
 export interface ShareField {
   label: string;
@@ -133,7 +134,7 @@ function buildPalette(primary: string, dark: boolean): Palette {
 
 @Component({
   selector: "app-share-dialog",
-  imports: [NzButtonModule, NzIconModule, NzInputModule, NzTabsModule],
+  imports: [NzButtonModule, NzIconModule, NzInputModule, NzTabsModule, TrackerIcon],
   template: `
     <!-- Header -->
     <div class="flex items-center gap-2.5 mb-2.5 pr-8">
@@ -265,7 +266,7 @@ function buildPalette(primary: string, dark: boolean): Palette {
                   class="w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-none"
                   [style.background]="paper().tint"
                 >
-                  {{ data.icon || "📋" }}
+                  <app-tracker-icon [icon]="data.icon || '📋'" />
                 </div>
                 <div class="min-w-0">
                   <div
@@ -620,7 +621,9 @@ export class ShareDialog implements OnDestroy {
   readonly formattedText = computed(() => {
     const d = this.data;
     const lines: string[] = [];
-    lines.push(d.icon ? `${d.icon} ${d.title}` : d.title);
+    lines.push(
+      d.icon ? `${trackerIconFallback(d.icon)} ${d.title}` : d.title,
+    );
     if (d.subtitle) lines.push(d.subtitle);
 
     if (d.fields?.length) {
@@ -911,7 +914,7 @@ export class ShareDialog implements OnDestroy {
       ctx.textBaseline = "middle";
       ctx.fillStyle = p.text;
       ctx.fillText(
-        this.data.icon || "📋",
+        trackerIconFallback(this.data.icon || "📋"),
         tileX + tile / 2,
         tileY + tile / 2 + 2,
       );
@@ -1218,7 +1221,7 @@ export class ShareDialog implements OnDestroy {
     <div class="bar"></div>
     <div class="page">
       <div class="head">
-        <div class="tile">${this.esc(d.icon || "📋")}</div>
+        <div class="tile">${this.esc(trackerIconFallback(d.icon || "📋"))}</div>
         <div>
           <div class="eyebrow">${this.esc(this.kindLabel)}</div>
           <h1 class="title">${this.esc(d.title)}</h1>

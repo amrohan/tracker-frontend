@@ -43,7 +43,7 @@
   h4,
   h5,
   h6 {
-    font-family: var(--app-font-display);
+    font-family: var(--app-font-sans);
     font-weight: 600;
     letter-spacing: -0.025em;
     text-wrap: pretty;
@@ -78,7 +78,7 @@
   }
 
   .app-section-title {
-    @apply font-display text-base font-semibold tracking-tight text-text;
+    @apply font-sans text-base font-semibold tracking-tight text-text;
   }
 
   .app-section-description {

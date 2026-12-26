@@ -42,6 +42,10 @@ import { WebShareService } from "../../core/web-share.service";
 import { CoverPickerDialog } from "../../shared/cover-picker-dialog";
 import { CoverView } from "../../shared/cover-view";
 import {
+  TRACKER_ICON_OPTIONS,
+  TrackerIcon,
+} from "../../shared/tracker-icon";
+import {
   FieldDraft,
   diffField,
   draftFromField,
@@ -63,6 +67,7 @@ import { FieldEditor } from "./field-editor";
     NzSpinModule,
     FieldEditor,
     CoverView,
+    TrackerIcon,
   ],
   template: `
     <div class="flex-1 min-h-0 flex flex-col">
@@ -79,7 +84,9 @@ import { FieldEditor } from "./field-editor";
           </a>
 
           <header class="head">
-            <h1>{{ isEdit() ? "Edit tracker" : "New tracker" }}</h1>
+            <h1 class="app-page-title">
+              {{ isEdit() ? "Edit tracker" : "New tracker" }}
+            </h1>
             <p class="lead">
               Give it a name and a look, then add the fields you want to record.
             </p>
@@ -118,11 +125,11 @@ import { FieldEditor } from "./field-editor";
                 <button
                   type="button"
                   class="big-icon"
-                  (click)="showIcons.set(!showIcons())"
+                  (click)="toggleIconPicker()"
                   [attr.aria-expanded]="showIcons()"
                   aria-label="Choose an icon"
                 >
-                  <span aria-hidden="true">{{ icon() }}</span>
+                  <app-tracker-icon [icon]="icon()" />
                   <nz-icon nzType="edit" class="edit-badge" aria-hidden="true" />
                 </button>
                 <p class="muted icon-hint">Tap the icon to change it</p>
@@ -130,26 +137,96 @@ import { FieldEditor } from "./field-editor";
 
               @if (showIcons()) {
                 <div class="icon-panel">
-                  <div class="emojis" role="group" aria-label="Icons">
-                    @for (e of emojis; track e) {
-                      <button
-                        type="button"
-                        class="emoji"
-                        [class.on]="icon() === e"
-                        [attr.aria-pressed]="icon() === e"
-                        (click)="icon.set(e)"
-                      >
-                        {{ e }}
-                      </button>
-                    }
+                  <div class="icon-picker-tabs" role="group" aria-label="Icon style">
+                    <button
+                      type="button"
+                      class="icon-picker-tab"
+                      [class.on]="iconMode() === 'vector'"
+                      [attr.aria-pressed]="iconMode() === 'vector'"
+                      (click)="iconMode.set('vector')"
+                    >
+                      <nz-icon nzType="appstore" />
+                      Icons
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-picker-tab"
+                      [class.on]="iconMode() === 'emoji'"
+                      [attr.aria-pressed]="iconMode() === 'emoji'"
+                      (click)="iconMode.set('emoji')"
+                    >
+                      <span aria-hidden="true">😊</span>
+                      Emoji
+                    </button>
                   </div>
-                  <input
-                    nz-input
-                    maxlength="16"
-                    (input)="onCustomIcon($event)"
-                    placeholder="Or paste any emoji"
-                    class="custom-emoji"
-                  />
+
+                  @if (iconMode() === "vector") {
+                    <input
+                      nz-input
+                      type="search"
+                      [value]="iconQuery()"
+                      (input)="searchIcons($event)"
+                      placeholder="Search icons"
+                      aria-label="Search tracker icons"
+                    />
+                    <div
+                      class="icon-categories"
+                      role="group"
+                      aria-label="Filter icons by category"
+                    >
+                      @for (category of iconCategories(); track category) {
+                        <button
+                          type="button"
+                          class="icon-category"
+                          [class.on]="iconCategory() === category"
+                          [attr.aria-pressed]="iconCategory() === category"
+                          (click)="iconCategory.set(category)"
+                        >
+                          {{ category }}
+                        </button>
+                      }
+                    </div>
+                    <div class="icon-grid" role="group" aria-label="Choose tracker icon">
+                      @for (option of filteredTrackerIcons(); track option.id) {
+                        <button
+                          type="button"
+                          class="vector-icon"
+                          [class.on]="icon() === option.id"
+                          [attr.aria-label]="option.label"
+                          [attr.aria-pressed]="icon() === option.id"
+                          [title]="option.label"
+                          (click)="icon.set(option.id)"
+                        >
+                          <app-tracker-icon [icon]="option.id" />
+                        </button>
+                      } @empty {
+                        <p class="icon-empty">No icons match that search.</p>
+                      }
+                    </div>
+                  } @else {
+                    <div class="emojis" role="group" aria-label="Choose emoji">
+                      @for (e of emojis; track e) {
+                        <button
+                          type="button"
+                          class="emoji"
+                          [class.on]="icon() === e"
+                          [attr.aria-label]="'Choose emoji ' + e"
+                          [attr.aria-pressed]="icon() === e"
+                          (click)="icon.set(e)"
+                        >
+                          {{ e }}
+                        </button>
+                      }
+                    </div>
+                    <input
+                      nz-input
+                      maxlength="16"
+                      (input)="onCustomIcon($event)"
+                      placeholder="Or paste any emoji"
+                      aria-label="Enter a custom emoji"
+                      class="custom-emoji"
+                    />
+                  }
                 </div>
               }
             </section>
@@ -451,6 +528,100 @@ import { FieldEditor } from "./field-editor";
       display: grid;
       gap: 12px;
     }
+    .icon-picker-tabs {
+      display: inline-flex;
+      width: fit-content;
+      padding: 3px;
+      gap: 2px;
+      border: 1px solid var(--app-outline-variant);
+      border-radius: var(--radius-lg);
+      background: var(--app-surface-container);
+    }
+    .icon-picker-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--app-text-secondary);
+      font: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-picker-tab.on {
+      background: var(--app-surface);
+      color: var(--app-text);
+      box-shadow: var(--app-shadow-xs);
+    }
+    .icon-categories {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .icon-category {
+      flex: 0 0 auto;
+      min-height: 32px;
+      padding: 0 11px;
+      border: 1px solid var(--app-outline-variant);
+      border-radius: 999px;
+      background: var(--app-surface);
+      color: var(--app-text-secondary);
+      font: inherit;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .icon-category.on {
+      border-color: var(--app-primary);
+      background: var(--app-primary-container);
+      color: var(--app-primary);
+    }
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+      align-content: start;
+    }
+    .vector-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: var(--app-surface-container);
+      color: var(--app-text-secondary);
+      font-size: 1.25rem;
+      cursor: pointer;
+      transition:
+        color var(--transition-fast),
+        background-color var(--transition-fast),
+        border-color var(--transition-fast);
+    }
+    .vector-icon:hover {
+      color: var(--app-primary);
+      border-color: var(--app-outline);
+    }
+    .vector-icon.on {
+      color: var(--app-primary);
+      border-color: var(--app-primary);
+      background: var(--app-primary-container);
+    }
+    .icon-empty {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 10px 0;
+      color: var(--app-text-muted);
+      font-size: 0.875rem;
+    }
     .emojis {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
@@ -633,7 +804,6 @@ export class CollectionBuilder {
   private readonly modal = inject(NzModalService);
   private readonly webShare = inject(WebShareService);
 
-  protected readonly emojis = EMOJIS;
   protected readonly quickTypes: FieldType[] = [
     "text",
     "date",
@@ -644,6 +814,56 @@ export class CollectionBuilder {
   ];
   protected readonly isEdit = computed(() => !!this.id());
   protected readonly showIcons = signal(false);
+  protected readonly iconMode = signal<"vector" | "emoji">("vector");
+  protected readonly iconQuery = signal("");
+  protected readonly iconCategory = signal("Popular");
+  protected readonly iconCategories = computed(() => {
+    const categories = new Set(
+      TRACKER_ICON_OPTIONS.map((option) => option.category),
+    );
+    return [
+      "Popular",
+      "All",
+      ...[
+        "People",
+        "Places",
+        "Work",
+        "Nature",
+        "Media",
+        "Objects",
+        "Symbols",
+        "Apps",
+      ].filter((category) => categories.has(category)),
+    ];
+  });
+  protected readonly filteredTrackerIcons = computed(() => {
+    const query = this.iconQuery().trim().toLowerCase();
+    return TRACKER_ICON_OPTIONS.filter((option) => {
+      const matchesCategory =
+        query.length > 0 ||
+        this.iconCategory() === "All" ||
+        (this.iconCategory() === "Popular"
+          ? option.popular === true
+          : option.category === this.iconCategory());
+      const matchesQuery =
+        !query ||
+        `${option.label} ${option.nzType} ${option.category}`
+          .toLowerCase()
+          .includes(query);
+      return matchesCategory && matchesQuery;
+    });
+  });
+  protected readonly emojis = EMOJIS;
+
+  protected toggleIconPicker(): void {
+    this.showIcons.set(!this.showIcons());
+  }
+
+  protected searchIcons(event: Event): void {
+    const query = this.text(event);
+    this.iconQuery.set(query);
+    if (query.trim()) this.iconCategory.set("All");
+  }
 
   protected readonly existing = httpResource<CollectionDetail>(() => {
     const id = this.id();
@@ -656,7 +876,7 @@ export class CollectionBuilder {
 
   protected readonly name = signal("");
   protected readonly description = signal("");
-  protected readonly icon = signal("📁");
+  protected readonly icon = signal("pt:folder");
   protected readonly fields = signal<FieldDraft[]>([]);
   protected readonly cover = signal<Cover>({ type: "none" });
   protected readonly pendingCover = signal<CoverSelection | null>(null);

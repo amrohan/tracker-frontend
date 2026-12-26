@@ -15,6 +15,7 @@ Angular web client for Personal Tracker, a flexible personal data-management app
 ## Features
 
 - **Custom Collections & Records:** Create trackers with typed fields (`Text`, `LongText`, `Number`, `Currency`, `Date`, `DateTime`, `Boolean`, `Select`, `MultiSelect`, `Rating`, `Reference`, `MultiReference`, and `Url`).
+- **Tracker icons:** Choose from 135 searchable, categorized vector icons or keep using emoji; existing emoji icons remain supported.
 - **Fixed-Viewport Workspace:** Desktop table view (`nz-table`) and mobile card view share a bounded viewport layout with independent data scrolling and fixed pagination footers.
 - **Filtering, Sorting & Presets:** Multi-condition filter drawer, column/field sorting, local per-collection filter/sort persistence, and backend-synced saved filter presets.
 - **Summary & Aggregations:** Dedicated collection summary view computing field counts, sums, averages, minimums, and maximums.
@@ -64,6 +65,8 @@ and provides shared page and card classes such as `app-page-shell`,
 `app-page-title`, `app-section-title`, and `surface-card`. Prefer these shared
 primitives and Tailwind utilities in feature templates; keep component styles
 for layout or visuals that are specific to that feature.
+Figtree is the default UI font; Bricolage Grotesque is reserved for larger
+page titles via `app-page-title`.
 
 ## Prerequisites
 

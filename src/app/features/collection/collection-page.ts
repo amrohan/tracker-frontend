@@ -25,6 +25,7 @@ import { CoverPickerDialog } from "../../shared/cover-picker-dialog";
 import { CoverView } from "../../shared/cover-view";
 import { ShareDialog } from "../../shared/share-dialog";
 import { CollaborationDialog } from "../../shared/collaboration-dialog";
+import { TrackerIcon } from "../../shared/tracker-icon";
 import { RecordDrawer } from "../records/record-drawer";
 
 @Component({
@@ -39,6 +40,7 @@ import { RecordDrawer } from "../records/record-drawer";
     NzMenuModule,
     NzTooltipModule,
     CoverView,
+    TrackerIcon,
     RecordDrawer,
   ],
   template: `
@@ -58,10 +60,10 @@ import { RecordDrawer } from "../records/record-drawer";
                   [collectionId]="c.id"
                   class="absolute inset-0 opacity-85"
                 />
-                <span
-                  class="relative z-10 text-base md:text-lg leading-none drop-shadow-xs select-none"
-                  >{{ c.icon }}</span
-                >
+                <app-tracker-icon
+                  [icon]="c.icon"
+                  class="relative z-10 text-base md:text-lg drop-shadow-xs select-none"
+                />
               </div>
 
               <div class="flex items-center gap-2 min-w-0">

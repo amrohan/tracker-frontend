@@ -6,10 +6,11 @@ import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzSpinModule } from "ng-zorro-antd/spin";
 
 import { CollectionSummary } from "../../core/models";
+import { TrackerIcon } from "../../shared/tracker-icon";
 
 @Component({
   selector: "app-insights-page",
-  imports: [RouterLink, NzButtonModule, NzIconModule, NzSpinModule],
+  imports: [RouterLink, NzButtonModule, NzIconModule, NzSpinModule, TrackerIcon],
   template: `
     <div class="page-scroll">
       <div class="page-content">
@@ -201,7 +202,10 @@ import { CollectionSummary } from "../../core/models";
                   class="tracker-row"
                   [routerLink]="['/collections', collection.id]"
                 >
-                  <span class="tracker-emoji">{{ collection.icon }}</span>
+                  <app-tracker-icon
+                    class="tracker-emoji"
+                    [icon]="collection.icon"
+                  />
                   <span class="tracker-name">{{ collection.name }}</span>
                   <span class="tracker-record-count">
                     {{ collection.recordCount }}

@@ -29,6 +29,7 @@ import { WebShareService } from "../../core/web-share.service";
 import { ConfirmDialog } from "../../shared/confirm-dialog";
 import { FieldValue } from "../../shared/field-value";
 import { ShareDialog } from "../../shared/share-dialog";
+import { TrackerIcon } from "../../shared/tracker-icon";
 import { recordLabel } from "../collection/record-list.utils";
 import { DynamicForm } from "./dynamic-form";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
@@ -42,6 +43,7 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
     NzSpinModule,
     FieldValue,
     DynamicForm,
+    TrackerIcon,
     NzTooltipDirective,
   ],
   template: `
@@ -54,9 +56,10 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
         @if (ctx.detail.value(); as col) {
           <p class="drawer-eyebrow">
             @if (col.icon) {
-              <span class="drawer-eyebrow-icon" aria-hidden="true">{{
-                col.icon
-              }}</span>
+              <app-tracker-icon
+                class="drawer-eyebrow-icon"
+                [icon]="col.icon"
+              />
             }
             <span>{{ col.name }}</span>
           </p>

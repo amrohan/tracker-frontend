@@ -25,7 +25,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
         <!-- Page Header -->
         <header class="mb-5">
           <h1
-            class="m-0 text-xl md:text-2xl font-bold tracking-tight text-text"
+            class="app-page-title m-0 text-xl md:text-2xl"
           >
             Settings
           </h1>

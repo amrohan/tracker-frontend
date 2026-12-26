@@ -35,6 +35,7 @@ import {
   FieldType,
 } from "../../core/models";
 import { RichTextEditor } from "../../shared/rich-text-editor";
+import { trackerIconFallback } from "../../shared/tracker-icon";
 import { FieldDraft } from "./field-draft";
 
 @Component({
@@ -361,7 +362,7 @@ import { FieldDraft } from "./field-draft";
           nzPlaceHolder="Select collection"
         >
           @for (c of collections(); track c.id) {
-            <nz-option [nzValue]="c.id" [nzLabel]="c.icon + ' ' + c.name" />
+            <nz-option [nzValue]="c.id" [nzLabel]="collectionLabel(c)" />
           }
         </nz-select>
         @if (!isNew()) {
@@ -615,6 +616,9 @@ export class FieldEditor {
 
   protected label(t: FieldType): string {
     return this.catalog.info(t)?.label ?? TYPE_LABELS[t];
+  }
+  protected collectionLabel(collection: CollectionSummary): string {
+    return `${trackerIconFallback(collection.icon)} ${collection.name}`;
   }
   protected aggLabel(a: AggregationType): string {
     return AGG_LABELS[a];

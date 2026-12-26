@@ -31,6 +31,7 @@ import {
   richTextToPlainText,
 } from "../../core/rich-text.utils";
 import { RichTextViewer } from "../../shared/rich-text-viewer";
+import { TrackerIcon } from "../../shared/tracker-icon";
 
 @Component({
   selector: "app-public-view-page",
@@ -45,6 +46,7 @@ import { RichTextViewer } from "../../shared/rich-text-viewer";
     NzSpinModule,
     NzTagModule,
     RichTextViewer,
+    TrackerIcon,
   ],
   template: `
     <div class="pv-root">
@@ -82,10 +84,12 @@ import { RichTextViewer } from "../../shared/rich-text-viewer";
           <section class="surface-card pv-hero">
             <div class="pv-cover" [style.background]="coverBg()"></div>
             <div class="pv-hero-body">
-              <div class="pv-hero-icon" aria-hidden="true">{{ col.icon }}</div>
+              <div class="pv-hero-icon" aria-hidden="true">
+                <app-tracker-icon [icon]="col.icon" />
+              </div>
               <div class="pv-hero-text">
                 <div class="pv-title-row">
-                  <h1>{{ col.name }}</h1>
+                  <h1 class="app-page-title">{{ col.name }}</h1>
                   <span class="pv-badge">
                     <nz-icon nzType="eye" />
                     Read-only
@@ -436,7 +440,9 @@ import { RichTextViewer } from "../../shared/rich-text-viewer";
     >
       <ng-template #modalTitle>
         <div class="pv-modal-title">
-          <div class="pv-modal-icon">{{ collection()?.icon || "📋" }}</div>
+          <div class="pv-modal-icon" aria-hidden="true">
+            <app-tracker-icon [icon]="collection()?.icon || '📋'" />
+          </div>
           <div class="pv-modal-heading">
             <h3>{{ selectedTitle() }}</h3>
             <p>{{ collection()?.name }}</p>

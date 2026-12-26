@@ -5,10 +5,11 @@ import { NzIconModule } from "ng-zorro-antd/icon";
 import { formatDateTime } from "../../core/format";
 import { CollectionSummary } from "../../core/models";
 import { CoverView } from "../../shared/cover-view";
+import { TrackerIcon } from "../../shared/tracker-icon";
 
 @Component({
   selector: "app-collection-card",
-  imports: [RouterLink, CoverView, NzIconModule],
+  imports: [RouterLink, CoverView, NzIconModule, TrackerIcon],
   template: `
     <a
       class="tracker-card group"
@@ -30,7 +31,7 @@ import { CoverView } from "../../shared/cover-view";
 
       <!-- Tracker Icon Squircle -->
       <div class="card-icon-squircle group-hover:scale-105" aria-hidden="true">
-        {{ collection().icon }}
+        <app-tracker-icon [icon]="collection().icon" />
       </div>
 
       <!-- Card Body -->

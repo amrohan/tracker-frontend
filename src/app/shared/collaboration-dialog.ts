@@ -23,6 +23,7 @@ import { NzTooltipModule } from "ng-zorro-antd/tooltip";
 import { SharingApi } from "../core/sharing-api.service";
 import { Notify } from "../core/notify.service";
 import { ShareLink, Collaborator } from "../core/models";
+import { TrackerIcon } from "./tracker-icon";
 
 export interface CollaborationDialogData {
   collectionId: string;
@@ -44,6 +45,7 @@ export interface CollaborationDialogData {
     NzTabsModule,
     NzPopconfirmModule,
     NzTooltipModule,
+    TrackerIcon,
   ],
   template: `
     <div *nzModalTitle class="flex items-center gap-2.5 min-w-0">
@@ -57,7 +59,8 @@ export interface CollaborationDialogData {
           Share &amp; Collaborate
         </h3>
         <p class="text-xs text-text-muted m-0 truncate">
-          {{ data.collectionIcon }} {{ data.collectionName }}
+          <app-tracker-icon [icon]="data.collectionIcon || '📁'" />
+          {{ data.collectionName }}
         </p>
       </div>
     </div>

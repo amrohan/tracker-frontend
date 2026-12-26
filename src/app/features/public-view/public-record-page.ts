@@ -18,10 +18,11 @@ import {
   isRichTextDoc,
   richTextToPlainText,
 } from "../../core/rich-text.utils";
+import { TrackerIcon } from "../../shared/tracker-icon";
 
 @Component({
   selector: "app-public-record-page",
-  imports: [RouterLink, NzButtonModule, NzIconModule, NzSpinModule],
+  imports: [RouterLink, NzButtonModule, NzIconModule, NzSpinModule, TrackerIcon],
   template: `
     <div class="min-h-dvh flex flex-col bg-surface-container text-text">
       <header
@@ -109,10 +110,10 @@ import {
                   class="w-14 h-14 rounded-2xl bg-surface shadow-md border border-outline-variant flex items-center justify-center text-2xl shrink-0"
                   aria-hidden="true"
                 >
-                  {{ shared.collection.icon }}
+                  <app-tracker-icon [icon]="shared.collection.icon" />
                 </div>
                 <div class="pt-8 min-w-0">
-                  <h1 class="text-xl md:text-2xl font-bold tracking-tight m-0">
+                  <h1 class="app-page-title text-xl md:text-2xl m-0">
                     {{ title() }}
                   </h1>
                   <p class="text-sm text-text-muted mt-1 mb-0">

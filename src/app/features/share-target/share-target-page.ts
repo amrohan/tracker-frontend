@@ -18,6 +18,7 @@ import { Notify } from "../../core/notify.service";
 import { RecordsApi } from "../../core/records-api.service";
 import { WebShareService } from "../../core/web-share.service";
 import { DynamicForm } from "../records/dynamic-form";
+import { TrackerIcon } from "../../shared/tracker-icon";
 
 @Component({
   selector: "app-share-target-page",
@@ -30,6 +31,7 @@ import { DynamicForm } from "../records/dynamic-form";
     NzSpinModule,
     NzTagModule,
     DynamicForm,
+    TrackerIcon,
   ],
   template: `
     <div class="share-page-container">
@@ -39,7 +41,7 @@ import { DynamicForm } from "../records/dynamic-form";
           <nz-icon nzType="share-alt" class="text-sm" />
           <span>Web Share Target</span>
         </div>
-        <h1 class="hero-title">Add Shared Content to Tracker</h1>
+        <h1 class="app-page-title hero-title">Add Shared Content to Tracker</h1>
         <p class="hero-desc">
           Capture links, notes, or snippets into your trackers. Pick where to
           add this record and review the fields below.
@@ -176,7 +178,7 @@ import { DynamicForm } from "../records/dynamic-form";
               >
                 <!-- Squircle Icon -->
                 <div class="chip-icon" aria-hidden="true">
-                  {{ col.icon || "📁" }}
+                  <app-tracker-icon [icon]="col.icon || '📁'" />
                 </div>
 
                 <div class="chip-info">
@@ -215,7 +217,7 @@ import { DynamicForm } from "../records/dynamic-form";
           <div class="fields-header">
             <div class="flex items-center gap-3">
               <div class="selected-tracker-icon" aria-hidden="true">
-                {{ currentTracker.icon || "📝" }}
+                <app-tracker-icon [icon]="currentTracker.icon || '📝'" />
               </div>
               <div>
                 <div class="flex items-center gap-2">

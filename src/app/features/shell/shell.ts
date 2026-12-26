@@ -23,6 +23,7 @@ import { AuthService } from "../../core/auth.service";
 import { HeaderService } from "../../core/header.service";
 import { CollectionSummary } from "../../core/models";
 import { NzThemeType, ThemeService } from "../../core/theme.service";
+import { TrackerIcon } from "../../shared/tracker-icon";
 
 @Component({
   selector: "app-shell",
@@ -37,6 +38,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
     NzIconModule,
     NzMenuModule,
     NzTooltipModule,
+    TrackerIcon,
   ],
   template: `
     <div class="h-dvh flex flex-col overflow-hidden bg-surface-container text-text">
@@ -91,9 +93,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
                 aria-label="Switch tracker"
               >
                 @if (header.detail(); as d) {
-                  <span class="text-sm leading-none shrink-0" aria-hidden="true">{{
-                    d.icon
-                  }}</span>
+                  <app-tracker-icon [icon]="d.icon" class="text-sm shrink-0" />
                   <span class="truncate font-semibold text-sm text-text">{{
                     d.title
                   }}</span>
@@ -185,7 +185,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
                     class="flex items-center justify-between gap-4 text-inherit"
                   >
                     <span class="flex items-center gap-2 min-w-0">
-                      <span class="shrink-0" aria-hidden="true">{{ c.icon }}</span>
+                      <app-tracker-icon [icon]="c.icon" class="shrink-0" />
                       <span class="truncate">{{ c.name }}</span>
                     </span>
                     <span class="text-xs text-text-muted tabular-nums shrink-0">{{
@@ -342,7 +342,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
               class="flex items-center justify-between gap-2 px-3 py-2.5 min-h-11 rounded-lg text-text no-underline hover:bg-surface-container-high"
             >
               <span class="flex items-center gap-2.5 min-w-0">
-                <span class="shrink-0" aria-hidden="true">{{ c.icon }}</span>
+                <app-tracker-icon [icon]="c.icon" class="shrink-0" />
                 <span class="truncate text-sm">{{ c.name }}</span>
               </span>
               <span class="text-xs text-text-muted tabular-nums shrink-0">{{

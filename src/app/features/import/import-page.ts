@@ -69,7 +69,7 @@ interface ColumnMap {
           </a>
 
           <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
-            <h1 class="m-0 text-xl md:text-2xl font-bold tracking-tight text-text">
+            <h1 class="app-page-title m-0 text-xl md:text-2xl">
               Import records
             </h1>
 
