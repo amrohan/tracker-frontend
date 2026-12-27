@@ -7,8 +7,12 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { NzDatePickerModule } from "ng-zorro-antd/date-picker";
 import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzModalService } from "ng-zorro-antd/modal";
+import { NzSelectModule } from "ng-zorro-antd/select";
+import { NzSwitchModule } from "ng-zorro-antd/switch";
 
 import {
   CollectionContext,
@@ -19,6 +23,8 @@ import {
   formatDate,
   formatDateTime,
   formatNumber,
+  parseIsoDate,
+  toIsoDate,
 } from "../../core/format";
 import {
   fieldErrors,
@@ -34,13 +40,23 @@ import { richTextToPlainText } from "../../core/rich-text.utils";
 import { WebShareService } from "../../core/web-share.service";
 import { ConfirmDialog } from "../../shared/confirm-dialog";
 import { FieldValue } from "../../shared/field-value";
+import { RatingInput } from "../../shared/rating-input";
 import { ShareDialog } from "../../shared/share-dialog";
 import { recordLabel } from "../collection/record-list.utils";
 import { DynamicForm } from "./dynamic-form";
 
 @Component({
   selector: "app-record-detail-panel",
-  imports: [NzIconModule, FieldValue, DynamicForm],
+  imports: [
+    FormsModule,
+    NzDatePickerModule,
+    NzIconModule,
+    NzSelectModule,
+    NzSwitchModule,
+    FieldValue,
+    RatingInput,
+    DynamicForm,
+  ],
   template: `
     @if (mode() === "view") {
       @if (record(); as r) {
@@ -85,13 +101,66 @@ import { DynamicForm } from "./dynamic-form";
                         <span>{{ f.name }}</span>
                       </dt>
                       <dd>
-                        <app-field-value
-                          mode="detail"
-                          [field]="f"
-                          [value]="r.values[f.key]"
-                          [references]="references()"
-                          [interactive]="ctx.canEdit()"
-                        />
+                        @if (ctx.canEdit()) {
+                          @switch (f.type) {
+                            @case ("rating") {
+                              <app-rating-input
+                                [compact]="true"
+                                [max]="f.config.max ?? 5"
+                                [value]="$any(r.values[f.key] ?? null)"
+                                (valueChange)="saveField(f.key, $event)"
+                              />
+                            }
+                            @case ("boolean") {
+                              <nz-switch
+                                nzSize="small"
+                                [ngModel]="r.values[f.key] === true"
+                                (ngModelChange)="saveField(f.key, $event)"
+                              />
+                            }
+                            @case ("select") {
+                              <nz-select
+                                class="w-full"
+                                nzSize="small"
+                                nzAllowClear
+                                nzPlaceHolder="Select…"
+                                [ngModel]="r.values[f.key] ?? null"
+                                (ngModelChange)="saveField(f.key, $event ?? null)"
+                              >
+                                @for (opt of f.config.options ?? []; track opt) {
+                                  <nz-option [nzValue]="opt" [nzLabel]="opt" />
+                                }
+                              </nz-select>
+                            }
+                            @case ("date") {
+                              <nz-date-picker
+                                class="w-full"
+                                nzSize="small"
+                                nzAllowClear
+                                nzPlaceHolder="Set date"
+                                [ngModel]="toDateObj(r.values[f.key])"
+                                (ngModelChange)="saveDateField(f.key, $event)"
+                              />
+                            }
+                            @default {
+                              <app-field-value
+                                mode="detail"
+                                [field]="f"
+                                [value]="r.values[f.key]"
+                                [references]="references()"
+                                [interactive]="ctx.canEdit()"
+                              />
+                            }
+                          }
+                        } @else {
+                          <app-field-value
+                            mode="detail"
+                            [field]="f"
+                            [value]="r.values[f.key]"
+                            [references]="references()"
+                            [interactive]="false"
+                          />
+                        }
                       </dd>
                     </div>
                   }
@@ -150,7 +219,7 @@ import { DynamicForm } from "./dynamic-form";
         }
       }
     } @else {
-      <div class="form-content">
+      <div class="form-content" [class.page-form]="layout() === 'page'">
         <app-dynamic-form
           [fields]="ctx.fields()"
           [initial]="
@@ -173,7 +242,7 @@ import { DynamicForm } from "./dynamic-form";
     /* ---------------- 2-Column Dedicated Page Layout ---------------- */
     .page-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 310px;
+      grid-template-columns: minmax(0, 1fr) 336px;
       gap: 24px;
       align-items: start;
     }
@@ -237,7 +306,7 @@ import { DynamicForm } from "./dynamic-form";
 
     .prop-row {
       display: grid;
-      grid-template-columns: 112px minmax(0, 1fr);
+      grid-template-columns: 102px minmax(0, 1fr);
       gap: 10px;
       align-items: center;
       padding: 9px 14px;
@@ -374,10 +443,21 @@ import { DynamicForm } from "./dynamic-form";
       padding: 4px 0;
     }
 
+    .form-content.page-form {
+      max-width: 720px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
     .form-content ::ng-deep input.ant-input:not(textarea),
     .form-content ::ng-deep .ant-select-selector,
     .form-content ::ng-deep .ant-picker {
-      min-height: 40px;
+      min-height: 38px;
+    }
+
+    .form-content ::ng-deep .cl-filter .ant-select-selector {
+      min-height: 24px !important;
+      height: 24px !important;
     }
 
     @media (max-width: 767px) {
@@ -499,12 +579,28 @@ export class RecordDetailPanel {
     fieldKey: string,
     nextChecklist: ChecklistDocument | null,
   ): Promise<void> {
+    await this.saveField(fieldKey, nextChecklist, "Could not update checklist.");
+  }
+
+  protected toDateObj(value: unknown): Date | null {
+    return typeof value === "string" ? parseIsoDate(value) : null;
+  }
+
+  protected async saveDateField(fieldKey: string, value: Date | null): Promise<void> {
+    await this.saveField(fieldKey, value ? toIsoDate(value) : null);
+  }
+
+  protected async saveField(
+    fieldKey: string,
+    value: unknown,
+    errorFallback = "Could not update field.",
+  ): Promise<void> {
     const currentRecord = this.record();
     if (!currentRecord || !this.ctx.canEdit()) return;
 
     const nextValues: Record<string, unknown> = {
       ...currentRecord.values,
-      [fieldKey]: nextChecklist,
+      [fieldKey]: value,
     };
 
     try {
@@ -524,7 +620,7 @@ export class RecordDetailPanel {
         created: false,
       });
     } catch (err) {
-      this.notify.error(problemMessage(err, "Could not update checklist."));
+      this.notify.error(problemMessage(err, errorFallback));
     }
   }
 

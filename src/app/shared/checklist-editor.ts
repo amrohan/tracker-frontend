@@ -64,7 +64,7 @@ import { RatingInput } from "./rating-input";
               <span class="cl-meta-dot" aria-hidden="true">·</span>
               <span class="cl-meta">
                 {{ progress().groupCount }}
-                {{ progress().groupCount === 1 ? "group" : "groups" }}
+                {{ progress().groupCount === 1 ? groupLabelLower() : groupLabelPluralLower() }}
               </span>
             }
           </div>
@@ -76,11 +76,11 @@ import { RatingInput } from "./rating-input";
                 nzSize="small"
                 [ngModel]="filter()"
                 (ngModelChange)="filter.set($event)"
-                aria-label="Filter items"
+                [attr.aria-label]="'Filter ' + itemLabelPluralLower()"
               >
                 <nz-option nzValue="all" nzLabel="All" />
                 <nz-option nzValue="unchecked" nzLabel="Remaining" />
-                <nz-option nzValue="checked" nzLabel="Done" />
+                <nz-option nzValue="checked" [nzLabel]="doneLabelText()" />
               </nz-select>
             }
 
@@ -94,7 +94,7 @@ import { RatingInput } from "./rating-input";
                 (click)="toggleAddGroup()"
               >
                 <nz-icon [nzType]="showAddGroup() ? 'close' : 'plus'" />
-                <span>{{ showAddGroup() ? "Cancel" : "Add group" }}</span>
+                <span>{{ showAddGroup() ? "Cancel" : "Add " + groupLabelLower() }}</span>
               </button>
             }
           </div>
@@ -135,7 +135,7 @@ import { RatingInput } from "./rating-input";
                 (click)="onToggleItem(next.group.id, next.item.id, true)"
               >
                 <nz-icon nzType="check" />
-                <span>Done</span>
+                <span>{{ doneLabelText() }}</span>
               </button>
             }
           </div>
@@ -146,17 +146,17 @@ import { RatingInput } from "./rating-input";
           <div class="cl-add-panel">
             <div class="cl-add-fields">
               <label class="cl-field">
-                <span>Group name</span>
+                <span>{{ groupLabelText() }} name</span>
                 <input
                   nz-input
                   type="text"
-                  placeholder="Group 1"
+                  [placeholder]="groupLabelText() + ' 1'"
                   [ngModel]="newGroupTitle()"
                   (ngModelChange)="newGroupTitle.set($event)"
                 />
               </label>
               <label class="cl-field">
-                <span>Items</span>
+                <span>{{ itemLabelPluralText() }}</span>
                 <input
                   nz-input
                   type="number"
@@ -184,7 +184,7 @@ import { RatingInput } from "./rating-input";
                 type="button"
                 (click)="onAddGroup()"
               >
-                Add group
+                Add {{ groupLabelLower() }}
               </button>
             </div>
           </div>
@@ -195,7 +195,7 @@ import { RatingInput } from "./rating-input";
       @if (doc().groups.length === 0) {
         <div class="cl-empty">
           <p class="m-0 text-sm text-text-muted">
-            No groups or items yet.
+            No {{ groupLabelPluralLower() }} or {{ itemLabelPluralLower() }} yet.
           </p>
           @if (!readonly()) {
             <button
@@ -207,7 +207,7 @@ import { RatingInput } from "./rating-input";
               (click)="toggleAddGroup()"
             >
               <nz-icon nzType="plus" />
-              <span>Add Group 1</span>
+              <span>Add {{ groupLabelText() }} 1</span>
             </button>
           }
         </div>
@@ -967,10 +967,21 @@ export class ChecklistEditor {
   readonly value = input<unknown>(null);
   readonly readonly = input<boolean>(false);
   readonly disabled = input<boolean>(false);
+  readonly groupLabel = input<string | null | undefined>(null);
+  readonly itemLabel = input<string | null | undefined>(null);
+  readonly doneLabel = input<string | null | undefined>(null);
 
   readonly valueChange = output<ChecklistDocument | null>();
 
   protected readonly formatDate = formatDate;
+
+  protected readonly groupLabelText = computed(() => this.groupLabel()?.trim() || "Group");
+  protected readonly groupLabelLower = computed(() => this.groupLabelText().toLowerCase());
+  protected readonly groupLabelPluralLower = computed(() => `${this.groupLabelLower()}s`);
+  protected readonly itemLabelText = computed(() => this.itemLabel()?.trim() || "Item");
+  protected readonly itemLabelPluralText = computed(() => `${this.itemLabelText()}s`);
+  protected readonly itemLabelPluralLower = computed(() => this.itemLabelPluralText().toLowerCase());
+  protected readonly doneLabelText = computed(() => this.doneLabel()?.trim() || "Done");
 
   protected readonly doc = computed(() => parseChecklist(this.value()));
   protected readonly progress = computed(() => computeChecklistProgress(this.doc()));
@@ -1031,7 +1042,7 @@ export class ChecklistEditor {
   protected toggleAddGroup(): void {
     const opening = !this.showAddGroup();
     if (opening) {
-      this.newGroupTitle.set(`Group ${this.doc().groups.length + 1}`);
+      this.newGroupTitle.set(`${this.groupLabelText()} ${this.doc().groups.length + 1}`);
       this.newGroupCount.set(12);
     }
     this.showAddGroup.set(opening);
@@ -1042,6 +1053,7 @@ export class ChecklistEditor {
       this.doc(),
       this.newGroupTitle(),
       Number(this.newGroupCount()) || 1,
+      this.itemLabelText(),
     );
     const createdGroup = next.groups[next.groups.length - 1];
     if (createdGroup) {
@@ -1061,7 +1073,7 @@ export class ChecklistEditor {
       next.set(groupId, true);
       return next;
     });
-    this.emit(addItemToGroup(this.doc(), groupId));
+    this.emit(addItemToGroup(this.doc(), groupId, undefined, this.itemLabelText()));
   }
 
   protected uncheckedBeforeCount(groupId: string, itemId: string): number {

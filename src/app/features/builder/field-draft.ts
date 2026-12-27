@@ -43,7 +43,17 @@ function cleanConfig(d: FieldDraft): FieldConfig {
     case 'currency':
       return { currency: c.currency ?? 'INR', min: c.min ?? null, max: c.max ?? null };
     case 'number':
-      return { min: c.min ?? null, max: c.max ?? null };
+      return {
+        min: c.min ?? null,
+        max: c.max ?? null,
+        useGrouping: c.useGrouping === false ? false : c.useGrouping === true ? true : null,
+      };
+    case 'checklist':
+      return {
+        groupLabel: c.groupLabel?.trim() || null,
+        itemLabel: c.itemLabel?.trim() || null,
+        doneLabel: c.doneLabel?.trim() || null,
+      };
     case 'rating':
       return { max: c.max ?? 5 };
     case 'richText':
@@ -112,6 +122,10 @@ function normalize(c: FieldConfig): FieldConfig {
   if (c.relationFieldName) out.relationFieldName = c.relationFieldName;
   if (c.targetFieldKey) out.targetFieldKey = c.targetFieldKey;
   if (c.rollupAggregation) out.rollupAggregation = c.rollupAggregation;
+  if (c.useGrouping !== null && c.useGrouping !== undefined) out.useGrouping = c.useGrouping;
+  if (c.groupLabel?.trim()) out.groupLabel = c.groupLabel.trim();
+  if (c.itemLabel?.trim()) out.itemLabel = c.itemLabel.trim();
+  if (c.doneLabel?.trim()) out.doneLabel = c.doneLabel.trim();
   return out;
 }
 

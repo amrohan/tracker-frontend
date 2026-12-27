@@ -6,7 +6,7 @@ import { NzRateModule } from "ng-zorro-antd/rate";
   selector: "app-rating-input",
   imports: [FormsModule, NzRateModule],
   template: `
-    <div class="rating-wrap" [attr.aria-label]="label()">
+    <div class="rating-wrap" [class.is-compact]="compact()" [attr.aria-label]="label()">
       <nz-rate
         [ngModel]="value()"
         (ngModelChange)="value.set($event)"
@@ -25,12 +25,29 @@ import { NzRateModule } from "ng-zorro-antd/rate";
     .rating-wrap {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      flex-wrap: nowrap;
+      gap: 8px;
+      max-width: 100%;
     }
 
     .custom-rate {
       color: #f59e0b;
       font-size: 18px;
+      line-height: 1;
+      white-space: nowrap;
+      flex: none;
+    }
+
+    .rating-wrap.is-compact {
+      gap: 6px;
+    }
+
+    .rating-wrap.is-compact .custom-rate {
+      font-size: 16px;
+    }
+
+    .rating-wrap.is-compact ::ng-deep .ant-rate-star:not(:last-child) {
+      margin-right: 4px;
     }
 
     .clear-btn {
@@ -38,10 +55,12 @@ import { NzRateModule } from "ng-zorro-antd/rate";
       border: 0;
       cursor: pointer;
       color: var(--app-text-muted);
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 500;
       text-decoration: underline;
-      padding: 2px 4px;
+      white-space: nowrap;
+      flex: none;
+      padding: 2px 3px;
       border-radius: var(--radius-xs);
       transition: color var(--transition-fast);
 
@@ -55,4 +74,5 @@ export class RatingInput {
   readonly value = model<number | null>(null);
   readonly max = input(5);
   readonly label = input("Rating");
+  readonly compact = input(false);
 }

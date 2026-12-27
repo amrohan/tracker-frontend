@@ -213,6 +213,9 @@ import { RichTextViewer } from "./rich-text-viewer";
             <app-checklist-editor
               [value]="value()"
               [readonly]="!interactive()"
+              [groupLabel]="field().config.groupLabel"
+              [itemLabel]="field().config.itemLabel"
+              [doneLabel]="field().config.doneLabel"
               (valueChange)="checklistChange.emit($event)"
             />
           } @else {
@@ -470,8 +473,15 @@ export class FieldValue {
     const f = this.field();
 
     switch (f.type) {
-      case "number":
-        return formatNumber(Number(v));
+      case "number": {
+        const useGrouping =
+          f.config.useGrouping === true
+            ? true
+            : f.config.useGrouping === false
+              ? false
+              : f.name.trim().toLowerCase() !== "year";
+        return formatNumber(Number(v), useGrouping);
+      }
       case "currency":
         return formatCurrency(Number(v), f.config.currency ?? "USD");
       case "date":

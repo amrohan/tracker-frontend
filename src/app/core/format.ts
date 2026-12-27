@@ -51,8 +51,8 @@ export function fromLocalInput(local: string): string | null {
   return isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-export function formatNumber(n: number): string {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 }).format(n);
+export function formatNumber(n: number, useGrouping = true): string {
+  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 4, useGrouping }).format(n);
 }
 
 export function formatCurrency(n: number, currency: string): string {

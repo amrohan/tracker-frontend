@@ -102,6 +102,9 @@ import { RichTextEditor } from "../../shared/rich-text-editor";
             </label>
             <app-checklist-editor
               [value]="value()"
+              [groupLabel]="field().config.groupLabel"
+              [itemLabel]="field().config.itemLabel"
+              [doneLabel]="field().config.doneLabel"
               (valueChange)="value.set($event)"
             />
             @if (field().description) {

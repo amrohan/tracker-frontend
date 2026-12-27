@@ -184,6 +184,49 @@ import { FieldDraft } from "./field-draft";
             }
             @case ("number") {
               <ng-container *ngTemplateOutlet="rangeTpl" />
+              <div class="form-group full" style="margin-top: 8px;">
+                <label class="toggle-item">
+                  <nz-switch
+                    [ngModel]="field().config.useGrouping === false"
+                    (ngModelChange)="patchConfig({ useGrouping: $event ? false : true })"
+                  />
+                  <span>Plain number (no commas, e.g. years or IDs)</span>
+                </label>
+              </div>
+            }
+            @case ("checklist") {
+              <div class="grid">
+                <div class="form-group">
+                  <label class="form-label">Group label</label>
+                  <input
+                    nz-input
+                    maxlength="40"
+                    [value]="field().config.groupLabel ?? ''"
+                    (input)="patchConfig({ groupLabel: text($event) })"
+                    placeholder="Group (e.g. Season, Module)"
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Item label</label>
+                  <input
+                    nz-input
+                    maxlength="40"
+                    [value]="field().config.itemLabel ?? ''"
+                    (input)="patchConfig({ itemLabel: text($event) })"
+                    placeholder="Item (e.g. Episode, Lesson)"
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Completed label</label>
+                  <input
+                    nz-input
+                    maxlength="40"
+                    [value]="field().config.doneLabel ?? ''"
+                    (input)="patchConfig({ doneLabel: text($event) })"
+                    placeholder="Done (e.g. Watched, Read)"
+                  />
+                </div>
+              </div>
             }
             @case ("rating") {
               <div class="form-group" style="max-width: 240px;">

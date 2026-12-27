@@ -81,6 +81,8 @@ import { LocalStorageService } from "../../core/local-storage.service";
                 (click)="open.emit(r)"
                 (keydown.enter)="open.emit(r)"
                 (keydown.space)="$event.preventDefault(); open.emit(r)"
+                (keydown.arrowDown)="moveFocus($event, 1)"
+                (keydown.arrowUp)="moveFocus($event, -1)"
               >
                 @for (f of columns(); track f.id; let first = $first) {
                   <td
@@ -625,5 +627,16 @@ export class RecordTable {
   protected sortIconType(f: Field): string {
     if (this.sortFieldId() !== f.id) return "swap";
     return this.sortAscending() ? "arrow-up" : "arrow-down";
+  }
+
+  protected moveFocus(event: Event, delta: 1 | -1): void {
+    const row = event.currentTarget as HTMLElement | null;
+    if (!row) return;
+    event.preventDefault();
+    const sibling =
+      delta === 1 ? row.nextElementSibling : row.previousElementSibling;
+    if (sibling instanceof HTMLElement && sibling.matches("tr.record-row")) {
+      sibling.focus();
+    }
   }
 }

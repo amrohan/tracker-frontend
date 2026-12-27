@@ -1256,3 +1256,19 @@ html[data-theme="light"] {
   height: 15px;
   cursor: pointer;
 }
+
+/* ── Consistent global button scale & radii ─────────────────────────────── */
+.ant-btn {
+  border-radius: var(--radius-md);
+  font-weight: 500;
+}
+
+.ant-btn-sm {
+  border-radius: var(--radius-sm);
+  font-size: 0.78125rem;
+}
+
+.ant-btn-circle,
+.ant-btn-round {
+  border-radius: 9999px;
+}

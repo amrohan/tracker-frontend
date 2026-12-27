@@ -51,7 +51,13 @@ function buildInitial(
   selector: "app-dynamic-form",
   imports: [DynamicField, NzButtonModule, NzIconModule],
   template: `
-    <form (submit)="onSubmit($event)" novalidate class="form-layout">
+    <form
+      (submit)="onSubmit($event)"
+      (keydown.control.enter)="onShortcutSubmit($event)"
+      (keydown.meta.enter)="onShortcutSubmit($event)"
+      novalidate
+      class="form-layout"
+    >
       <div class="fields-list">
         @for (f of fields(); track f.id) {
           <div class="field-item">
@@ -253,6 +259,12 @@ export class DynamicForm {
   }
 
   protected onSubmit(event: Event): void {
+    event.preventDefault();
+    this.submit();
+  }
+
+  protected onShortcutSubmit(event: Event): void {
+    if (this.saving()) return;
     event.preventDefault();
     this.submit();
   }

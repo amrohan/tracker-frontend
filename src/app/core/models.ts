@@ -83,6 +83,10 @@ export interface FieldConfig {
   targetFieldType?: FieldType | null;
   computedValueKind?: ValueKind | null;
   relationIsMultiple?: boolean | null;
+  useGrouping?: boolean | null;
+  groupLabel?: string | null;
+  itemLabel?: string | null;
+  doneLabel?: string | null;
 }
 
 export interface Field {
