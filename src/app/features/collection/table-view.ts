@@ -193,88 +193,123 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
     SavedViewRenderer,
   ],
   template: `
-    <div class="flex-1 min-h-0 flex flex-col px-3 md:px-6 pt-1.5 md:pt-3">
-      <div class="saved-view-bar">
-        <nz-select
-          class="saved-view-select"
-          [ngModel]="activeViewId()"
-          (ngModelChange)="selectView($event)"
-          aria-label="Collection view"
-        >
-          <nz-option nzValue="table" nzLabel="Table" />
-          @for (view of savedViews(); track view.id) {
-            <nz-option
-              [nzValue]="view.id"
-              [nzLabel]="view.name + ' · ' + view.type"
-            />
-          }
-        </nz-select>
-        <button
-          nz-button
-          nzType="default"
-          type="button"
-          class="saved-view-new-button"
-          (click)="saveView()"
-          aria-label="Create a new view"
-        >
-          <nz-icon nzType="plus" /> <span>New view</span>
-        </button>
-        @if (activeViewType() === "table") {
-          @if (isMobile()) {
-            <button
-              nz-button
-              nzType="default"
-              nzShape="circle"
-              type="button"
-              aria-label="Table options"
-              (click)="showTableOptions.set(true)"
-            >
-              <nz-icon nzType="setting" />
-            </button>
-          } @else {
-            <button
-              nz-button
-              nzType="default"
-              type="button"
-              nz-popover
-              [nzPopoverContent]="tableOptionsContent"
-              nzPopoverTrigger="click"
-              nzPopoverPlacement="bottomRight"
-              nzPopoverTitle="Table options"
-              aria-label="Table options"
-            >
-              <nz-icon nzType="setting" />
-              <span>Table options</span>
-            </button>
-          }
-        }
-        @if (activeView()) {
+    <div class="flex-1 min-h-0 flex flex-col">
+      <!-- ================= UNIFIED SINGLE-ROW COMMAND BAR (Supabase style) ================= -->
+      <div class="unified-bar">
+        <div class="unified-left">
+          <nz-select
+            class="saved-view-select"
+            nzSize="small"
+            [ngModel]="activeViewId()"
+            (ngModelChange)="selectView($event)"
+            aria-label="Collection view"
+          >
+            <nz-option nzValue="table" nzLabel="Table" />
+            @for (view of savedViews(); track view.id) {
+              <nz-option
+                [nzValue]="view.id"
+                [nzLabel]="view.name + ' · ' + view.type"
+              />
+            }
+          </nz-select>
           <button
             nz-button
             nzType="text"
+            nzSize="small"
             type="button"
-            nz-dropdown
-            [nzDropdownMenu]="savedViewActionsMenu"
-            nzPlacement="bottomRight"
-            aria-label="Saved view actions"
+            class="bar-icon-btn"
+            (click)="saveView()"
+            nz-tooltip
+            nzTooltipTitle="New view"
+            aria-label="Create a new view"
           >
-            <nz-icon nzType="more" />
+            <nz-icon nzType="plus" />
           </button>
-          <nz-dropdown-menu #savedViewActionsMenu="nzDropdownMenu">
-            <ul nz-menu>
-              <li nz-menu-item (click)="editViewSettings()">
-                <span>Edit view settings</span>
-              </li>
-              <li nz-menu-item (click)="saveCurrentView()">
-                <span>Update this view</span>
-              </li>
-              <li nz-menu-divider></li>
-              <li nz-menu-item nzDanger (click)="deleteView()">
-                <span>Delete view</span>
-              </li>
-            </ul>
-          </nz-dropdown-menu>
-        }
+          @if (activeViewType() === "table") {
+            @if (isMobile()) {
+              <button
+                nz-button
+                nzType="text"
+                nzSize="small"
+                type="button"
+                class="bar-icon-btn"
+                aria-label="Table options"
+                (click)="showTableOptions.set(true)"
+              >
+                <nz-icon nzType="setting" />
+              </button>
+            } @else {
+              <button
+                nz-button
+                nzType="text"
+                nzSize="small"
+                type="button"
+                class="bar-text-btn"
+                nz-popover
+                [nzPopoverContent]="tableOptionsContent"
+                nzPopoverTrigger="click"
+                nzPopoverPlacement="bottomLeft"
+                nzPopoverTitle="Table options"
+                aria-label="Table options"
+              >
+                <nz-icon nzType="setting" />
+                <span class="hidden lg:inline">Columns</span>
+              </button>
+            }
+          }
+          @if (activeView()) {
+            <button
+              nz-button
+              nzType="text"
+              nzSize="small"
+              type="button"
+              class="bar-icon-btn"
+              nz-dropdown
+              [nzDropdownMenu]="savedViewActionsMenu"
+              nzPlacement="bottomRight"
+              aria-label="Saved view actions"
+            >
+              <nz-icon nzType="more" />
+            </button>
+            <nz-dropdown-menu #savedViewActionsMenu="nzDropdownMenu">
+              <ul nz-menu>
+                <li nz-menu-item (click)="editViewSettings()">
+                  <span>Edit view settings</span>
+                </li>
+                <li nz-menu-item (click)="saveCurrentView()">
+                  <span>Update this view</span>
+                </li>
+                <li nz-menu-divider></li>
+                <li nz-menu-item nzDanger (click)="deleteView()">
+                  <span>Delete view</span>
+                </li>
+              </ul>
+            </nz-dropdown-menu>
+          }
+        </div>
+
+        <app-record-toolbar
+          class="unified-toolbar"
+          [collectionId]="collectionId()"
+          [compact]="isMobile()"
+          [searchValue]="searchInput()"
+          (search)="searchInput.set($event)"
+          [filtersOpen]="showFilters()"
+          (toggleFilters)="showFilters.set(!showFilters())"
+          [activeFilterCount]="activeFilters().length"
+          [activeFilterName]="activeSavedFilterName()"
+          [filters]="filters()"
+          [fields]="ctx.fields()"
+          (removeFilter)="removeFilterByIndex($event)"
+          (clearAllFilters)="clearAllFilters()"
+          [sortableFields]="sortableColumns()"
+          [sortField]="sortField()"
+          [sortAscending]="sortDir() === 'asc'"
+          (sortReset)="resetSort()"
+          (sortPick)="pickSort($event)"
+          [canExport]="!!data()?.total"
+          (export)="export()"
+        />
       </div>
       <ng-template #tableOptionsContent>
         <div class="table-options-popover-content">
@@ -326,29 +361,6 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
           </div>
         </ng-container>
       </nz-drawer>
-      <!-- ================= TOOLBAR (shrink-0) ================= -->
-      <app-record-toolbar
-        class="shrink-0 mb-1.5 md:mb-2"
-        [collectionId]="collectionId()"
-        [compact]="isMobile()"
-        [searchValue]="searchInput()"
-        (search)="searchInput.set($event)"
-        [filtersOpen]="showFilters()"
-        (toggleFilters)="showFilters.set(!showFilters())"
-        [activeFilterCount]="activeFilters().length"
-        [activeFilterName]="activeSavedFilterName()"
-        [filters]="filters()"
-        [fields]="ctx.fields()"
-        (removeFilter)="removeFilterByIndex($event)"
-        (clearAllFilters)="clearAllFilters()"
-        [sortableFields]="sortableColumns()"
-        [sortField]="sortField()"
-        [sortAscending]="sortDir() === 'asc'"
-        (sortReset)="resetSort()"
-        (sortPick)="pickSort($event)"
-        [canExport]="!!data()?.total"
-        (export)="export()"
-      />
 
       <!-- ================= DATA GRID REGION (flex-1 min-h-0) ================= -->
       <div class="flex-1 min-h-0 flex flex-col relative overflow-hidden">
@@ -553,7 +565,7 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
 
       <!-- ================= FIXED FOOTER (shrink-0) ================= -->
       <footer
-        class="shrink-0 h-11 flex items-center justify-between gap-2 pt-1 pb-[env(safe-area-inset-bottom)] border-t border-outline-variant mt-1.5"
+        class="shrink-0 h-9 px-3 md:px-4 bg-surface flex items-center justify-between gap-2 pb-[env(safe-area-inset-bottom)] border-t border-outline-variant"
       >
         <div
           class="text-xs text-text-muted tabular-nums truncate"
@@ -701,24 +713,77 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
     </nz-drawer>
   `,
   styles: `
-    .saved-view-bar {
+    .unified-bar {
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
-      min-height: 38px;
-      margin-bottom: 4px;
+      flex-wrap: nowrap;
+      min-height: 40px;
+      padding: 4px 12px;
+      background: var(--app-surface);
+      border-bottom: 1px solid var(--app-outline-variant);
+      flex-shrink: 0;
+    }
+
+    .unified-left {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .unified-toolbar {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .bar-icon-btn {
+      width: 28px !important;
+      height: 28px !important;
+      padding: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      color: var(--app-text-secondary) !important;
+      border-radius: 6px !important;
+    }
+
+    .bar-text-btn {
+      height: 28px !important;
+      padding: 0 8px !important;
+      font-size: 12.5px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 5px !important;
+      color: var(--app-text-secondary) !important;
+      border-radius: 6px !important;
     }
 
     .saved-view-select {
-      width: min(250px, 55vw);
-      min-width: 0;
-      max-width: 250px;
-      flex: 0 1 250px;
+      width: 150px;
+      min-width: 110px;
+      max-width: 180px;
     }
 
-    .saved-view-new-button {
-      white-space: nowrap;
+    @media (max-width: 767px) {
+      .unified-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding: 6px 10px;
+      }
+
+      .saved-view-select {
+        flex: 1 1 auto;
+        width: auto;
+        max-width: none;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .unified-bar {
+        padding: 4px 16px;
+      }
     }
 
     .table-options-popover-content {

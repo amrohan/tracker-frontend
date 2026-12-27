@@ -172,9 +172,9 @@ import { LocalStorageService } from "../../core/local-storage.service";
       display: flex;
       flex-direction: column;
       padding: 0;
-      border-radius: var(--radius-lg);
+      border-radius: 0;
       overflow: hidden;
-      border: 1px solid var(--app-outline-variant);
+      border: 0;
       background: var(--app-surface);
       transition: opacity 0.16s ease;
     }
@@ -189,12 +189,12 @@ import { LocalStorageService } from "../../core/local-storage.service";
     }
 
     .table-container.compact-density td {
-      height: 36px;
-      padding: 5px 10px;
+      height: 32px;
+      padding: 4px 10px;
     }
 
     .table-container.compact-density th {
-      height: 36px;
+      height: 32px;
     }
 
     .table-scroll {
@@ -215,15 +215,25 @@ import { LocalStorageService } from "../../core/local-storage.service";
 
     th,
     td {
-      padding: 8px 12px;
+      padding: 5px 12px;
       vertical-align: middle;
       border-bottom: 1px solid var(--app-outline-variant);
-      font-size: 14px;
+      border-right: 1px solid color-mix(in srgb, var(--app-outline-variant) 55%, transparent);
+      font-size: 13px;
       box-sizing: border-box;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 320px;
+    }
+
+    th:last-child,
+    td:last-child {
+      border-right: 0;
     }
 
     td {
-      height: 44px;
+      height: 36px;
     }
 
     :host-context(html[data-theme="compact"]) td {
@@ -245,7 +255,7 @@ import { LocalStorageService } from "../../core/local-storage.service";
       position: sticky;
       top: 0;
       z-index: 10;
-      height: 40px;
+      height: 34px;
       white-space: nowrap;
       background: var(--app-surface-container);
       color: var(--app-text-secondary);

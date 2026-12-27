@@ -116,9 +116,61 @@ export interface ActiveFilterChip {
         </div>
       } @else {
         <!-- ================= DESKTOP / TABLET SINGLE-ROW TOOLBAR ================= -->
-        <div class="flex items-center gap-2 min-h-9">
-          <div class="flex-1 max-w-105 min-w-44">
-            <nz-input-wrapper>
+        <div class="flex items-center gap-1.5 min-h-8">
+          <!-- Filters -->
+          <button
+            nz-button
+            nzType="text"
+            nzSize="small"
+            type="button"
+            class="tool-btn compact-tool"
+            [class.on]="filtersOpen() || activeFilterCount() > 0 || !!activeFilterName()"
+            (click)="toggleFilters.emit()"
+            [attr.aria-expanded]="filtersOpen()"
+            nz-tooltip
+            nzTooltipTitle="Open filters"
+            aria-label="Filter records"
+          >
+            <nz-icon
+              nzType="filter"
+              [nzTheme]="activeFilterCount() > 0 || activeFilterName() ? 'fill' : 'outline'"
+            />
+            <span
+              class="filter-label truncate max-w-36"
+              [class.has-name]="!!activeFilterName()"
+            >{{ activeFilterName() ?? "Filter" }}</span>
+            @if (activeFilterCount() > 0) {
+              <span class="count-badge" aria-label="Active filters">{{
+                activeFilterCount()
+              }}</span>
+            }
+          </button>
+
+          <!-- Sort Dropdown -->
+          <button
+            nz-button
+            nzType="text"
+            nzSize="small"
+            type="button"
+            class="tool-btn compact-tool"
+            [class.on]="!!sortField()"
+            nz-dropdown
+            [nzDropdownMenu]="sortMenu"
+            nzTrigger="click"
+            nz-tooltip
+            nzTooltipTitle="Sort records"
+            aria-label="Sort records"
+          >
+            <nz-icon nzType="swap" [nzRotate]="90" />
+            <span class="hidden! sm:inline! truncate max-w-28">{{
+              sortField()?.name ?? "Sort"
+            }}</span>
+          </button>
+
+          <span class="flex-1"></span>
+
+          <div class="w-48 lg:w-60 shrink-0">
+            <nz-input-wrapper class="desktop-search-wrap">
               <input
                 nz-input
                 placeholder="Search records…"
@@ -140,83 +192,21 @@ export interface ActiveFilterChip {
             </nz-input-wrapper>
           </div>
 
-          <!-- Filters -->
           <button
             nz-button
-            nzType="default"
+            nzType="text"
+            nzSize="small"
             type="button"
-            class="tool-btn"
-            [class.on]="filtersOpen() || activeFilterCount() > 0 || !!activeFilterName()"
-            (click)="toggleFilters.emit()"
-            [attr.aria-expanded]="filtersOpen()"
-            nz-tooltip
-            nzTooltipTitle="Open filters"
-            aria-label="Filter records"
-          >
-            <nz-icon
-              nzType="filter"
-              [nzTheme]="activeFilterCount() > 0 || activeFilterName() ? 'fill' : 'outline'"
-            />
-            <span
-              class="filter-label truncate max-w-36"
-              [class.has-name]="!!activeFilterName()"
-            >{{ activeFilterName() ?? "Filters" }}</span>
-            @if (activeFilterCount() > 0) {
-              <span class="count-badge" aria-label="Active filters">{{
-                activeFilterCount()
-              }}</span>
-            }
-          </button>
-
-          <!-- Sort Dropdown -->
-          <button
-            nz-button
-            nzType="default"
-            type="button"
-            class="tool-btn"
-            [class.on]="!!sortField()"
+            class="w-7! h-7! p-0! shrink-0 text-text-secondary!"
             nz-dropdown
-            [nzDropdownMenu]="sortMenu"
+            [nzDropdownMenu]="moreMenu"
             nzTrigger="click"
+            nzPlacement="bottomRight"
             nz-tooltip
-            nzTooltipTitle="Sort records"
-            aria-label="Sort records"
+            nzTooltipTitle="Import / Export"
+            aria-label="Import and export actions"
           >
-            <nz-icon nzType="swap" [nzRotate]="90" />
-            <span class="hidden! lg:inline! truncate max-w-28">{{
-              sortField()?.name ?? "Sort"
-            }}</span>
-          </button>
-
-          <span class="flex-1"></span>
-
-          <!-- Import & Export -->
-          <a
-            nz-button
-            nzType="default"
-            class="tool-btn"
-            [routerLink]="['/collections', collectionId(), 'import']"
-            nz-tooltip
-            nzTooltipTitle="Import CSV or Excel"
-            aria-label="Import records"
-          >
-            <nz-icon nzType="upload" />
-            <span class="hidden! lg:inline!">Import</span>
-          </a>
-
-          <button
-            nz-button
-            nzType="default"
-            type="button"
-            class="tool-btn"
-            [disabled]="!canExport()"
-            (click)="export.emit()"
-            nz-tooltip
-            nzTooltipTitle="Export filtered records to CSV"
-            aria-label="Export CSV"
-          >
-            <nz-icon nzType="download" />
-            <span class="hidden! lg:inline!">Export</span>
+            <nz-icon nzType="more" />
           </button>
         </div>
       }
@@ -389,10 +379,38 @@ export interface ActiveFilterChip {
     }
 
     .tool-btn:hover,
+    .tool-btn.compact-tool {
+      height: 28px !important;
+      padding: 0 8px !important;
+      font-size: 12.5px !important;
+      border-radius: 6px !important;
+    }
+
+    ::ng-deep .desktop-search-wrap.ant-input-affix-wrapper {
+      height: 28px !important;
+      padding: 0 8px !important;
+      border-radius: 6px !important;
+      font-size: 12.5px !important;
+    }
+
     .tool-btn.on {
       border-color: var(--app-primary) !important;
       color: var(--app-primary) !important;
       background: var(--app-primary-container) !important;
+    }
+
+    .tool-btn.compact-tool {
+      height: 28px !important;
+      padding: 0 8px !important;
+      font-size: 12.5px !important;
+      border-radius: 6px !important;
+    }
+
+    ::ng-deep .desktop-search-wrap.ant-input-affix-wrapper {
+      height: 28px !important;
+      padding: 0 8px !important;
+      border-radius: 6px !important;
+      font-size: 12.5px !important;
     }
 
     .tool-btn.on {

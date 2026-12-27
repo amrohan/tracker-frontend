@@ -47,13 +47,13 @@ import { RecordDrawer } from "../records/record-drawer";
   template: `
     @if (ctx.detail.value(); as c) {
       <div class="flex-1 min-h-0 flex flex-col bg-surface-container">
-        <!-- ================= COMPACT COLLECTION HEADER (shrink-0) ================= -->
-        <header class="shrink-0 bg-surface border-b border-outline-variant">
-          <div class="px-3 md:px-6 pt-1.5 md:pt-2.5 pb-1 flex items-center justify-between gap-2">
-            <!-- Left: Cover Thumbnail + Icon + Title + Count Chip -->
-            <div class="flex items-center gap-2.5 min-w-0">
+        <!-- ================= SINGLE-ROW COMPACT COLLECTION HEADER (shrink-0) ================= -->
+        <header class="shrink-0 h-10 bg-surface border-b border-outline-variant">
+          <div class="h-full px-3 md:px-4 flex items-center justify-between gap-2">
+            <!-- Left: Cover Thumbnail + Icon + Title + Count Chip + Inline View Tabs -->
+            <div class="flex items-center gap-2.5 min-w-0 h-full">
               <div
-                class="relative w-8 h-8 md:w-9 md:h-9 rounded-lg overflow-hidden shrink-0 border border-outline-variant flex items-center justify-center bg-surface-container"
+                class="relative w-7 h-7 rounded-md overflow-hidden shrink-0 border border-outline-variant flex items-center justify-center bg-surface-container"
                 aria-hidden="true"
               >
                 <app-cover-view
@@ -63,13 +63,13 @@ import { RecordDrawer } from "../records/record-drawer";
                 />
                 <app-tracker-icon
                   [icon]="c.icon"
-                  class="relative z-10 text-base md:text-lg drop-shadow-xs select-none"
+                  class="relative z-10 text-sm drop-shadow-xs select-none"
                 />
               </div>
 
               <div class="flex items-center gap-2 min-w-0">
                 <h1
-                  class="m-0 text-base md:text-lg font-bold tracking-tight text-text truncate"
+                  class="m-0 text-sm md:text-[15px] font-bold tracking-tight text-text truncate"
                   [title]="c.name"
                 >
                   {{ c.name }}
@@ -77,7 +77,7 @@ import { RecordDrawer } from "../records/record-drawer";
 
                 @if (c.role && c.role !== "owner") {
                   <span
-                    class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-primary-container text-on-primary-container shrink-0"
+                    class="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary-container text-on-primary-container shrink-0"
                   >
                     <nz-icon [nzType]="c.role === 'editor' ? 'edit' : 'eye'" />
                     <span>{{ c.role === "editor" ? "Editor" : "Viewer" }}</span>
@@ -85,14 +85,57 @@ import { RecordDrawer } from "../records/record-drawer";
                 }
 
                 <span
-                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container border border-outline-variant text-xs font-medium text-text-muted tabular-nums shrink-0"
+                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-container border border-outline-variant text-[11px] font-medium text-text-muted tabular-nums shrink-0"
                 >
                   {{ c.recordCount }}
-                  <span class="hidden sm:inline">{{
-                    c.recordCount === 1 ? "record" : "records"
-                  }}</span>
                 </span>
               </div>
+
+              <span class="hidden sm:block h-4 w-px bg-outline-variant mx-1 shrink-0" aria-hidden="true"></span>
+
+              <!-- Inline View Tabs -->
+              <nav
+                class="flex items-center gap-3 sm:gap-4 h-full shrink-0"
+                role="tablist"
+                aria-label="Collection views"
+              >
+                <a
+                  class="h-full inline-flex items-center gap-1.5 text-xs md:text-[13px] border-b-2 transition-colors no-underline"
+                  [routerLink]="['/collections', c.id]"
+                  routerLinkActive
+                  #tableLink="routerLinkActive"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  [class.border-primary]="tableLink.isActive"
+                  [class.text-text]="tableLink.isActive"
+                  [class.font-semibold]="tableLink.isActive"
+                  [class.border-transparent]="!tableLink.isActive"
+                  [class.text-text-muted]="!tableLink.isActive"
+                  [class.hover:text-text]="!tableLink.isActive"
+                  role="tab"
+                  [attr.aria-selected]="tableLink.isActive"
+                >
+                  <nz-icon nzType="unordered-list" />
+                  <span class="hidden sm:inline">Table</span>
+                </a>
+
+                <a
+                  class="h-full inline-flex items-center gap-1.5 text-xs md:text-[13px] border-b-2 transition-colors no-underline"
+                  [routerLink]="['/collections', c.id, 'summary']"
+                  routerLinkActive
+                  #summaryLink="routerLinkActive"
+                  [class.border-primary]="summaryLink.isActive"
+                  [class.text-text]="summaryLink.isActive"
+                  [class.font-semibold]="summaryLink.isActive"
+                  [class.border-transparent]="!summaryLink.isActive"
+                  [class.text-text-muted]="!summaryLink.isActive"
+                  [class.hover:text-text]="!summaryLink.isActive"
+                  role="tab"
+                  [attr.aria-selected]="summaryLink.isActive"
+                >
+                  <nz-icon nzType="bar-chart" />
+                  <span class="hidden sm:inline">Summary</span>
+                </a>
+              </nav>
             </div>
 
             <!-- Right: Share + Primary Add (desktop) + Options Menu -->
@@ -100,17 +143,17 @@ import { RecordDrawer } from "../records/record-drawer";
               @if (ctx.isOwner()) {
                 <button
                   nz-button
-                  nzType="default"
+                  nzType="text"
                   nzSize="small"
                   type="button"
                   (click)="manageSharing()"
-                  class="share-desktop-btn items-center! gap-1.5! h-8! px-2.5! rounded-lg!"
+                  class="share-desktop-btn items-center! gap-1.5! h-7! px-2! rounded-md! text-text-secondary!"
                   nz-tooltip
                   nzTooltipTitle="Share public link or invite collaborators"
                   aria-label="Share tracker"
                 >
                   <nz-icon nzType="team" />
-                  <span class="hidden! lg:inline!">Share</span>
+                  <span class="hidden! lg:inline! text-xs font-medium">Share</span>
                 </button>
               }
 
@@ -118,10 +161,11 @@ import { RecordDrawer } from "../records/record-drawer";
                 <button
                   nz-button
                   nzType="primary"
+                  nzSize="small"
                   type="button"
                   [disabled]="c.fields.length === 0"
                   (click)="ctx.openCreate()"
-                  class="add-desktop-btn items-center! gap-1.5! h-8! px-3! rounded-lg! font-semibold!"
+                  class="add-desktop-btn items-center! gap-1.5! h-7! px-2.5! rounded-md! text-xs! font-semibold!"
                 >
                   <nz-icon nzType="plus" />
                   <span>Add record</span>
@@ -202,50 +246,6 @@ import { RecordDrawer } from "../records/record-drawer";
               </nz-dropdown-menu>
             </div>
           </div>
-
-          <!-- Row 2: Compact Underline View Tabs -->
-          <nav
-            class="px-3 md:px-6 flex items-center gap-5"
-            role="tablist"
-            aria-label="Collection views"
-          >
-            <a
-              class="h-8 md:h-9 inline-flex items-center gap-1.5 text-xs md:text-sm border-b-2 transition-colors no-underline"
-              [routerLink]="['/collections', c.id]"
-              routerLinkActive
-              #tableLink="routerLinkActive"
-              [routerLinkActiveOptions]="{ exact: true }"
-              [class.border-primary]="tableLink.isActive"
-              [class.text-text]="tableLink.isActive"
-              [class.font-semibold]="tableLink.isActive"
-              [class.border-transparent]="!tableLink.isActive"
-              [class.text-text-muted]="!tableLink.isActive"
-              [class.hover:text-text]="!tableLink.isActive"
-              role="tab"
-              [attr.aria-selected]="tableLink.isActive"
-            >
-              <nz-icon nzType="unordered-list" />
-              <span>Table</span>
-            </a>
-
-            <a
-              class="h-8 md:h-9 inline-flex items-center gap-1.5 text-xs md:text-sm border-b-2 transition-colors no-underline"
-              [routerLink]="['/collections', c.id, 'summary']"
-              routerLinkActive
-              #summaryLink="routerLinkActive"
-              [class.border-primary]="summaryLink.isActive"
-              [class.text-text]="summaryLink.isActive"
-              [class.font-semibold]="summaryLink.isActive"
-              [class.border-transparent]="!summaryLink.isActive"
-              [class.text-text-muted]="!summaryLink.isActive"
-              [class.hover:text-text]="!summaryLink.isActive"
-              role="tab"
-              [attr.aria-selected]="summaryLink.isActive"
-            >
-              <nz-icon nzType="bar-chart" />
-              <span>Summary</span>
-            </a>
-          </nav>
         </header>
 
         <!-- ================= VIEW OUTLET ================= -->
@@ -281,7 +281,7 @@ import { RecordDrawer } from "../records/record-drawer";
             nzType="primary"
             nzShape="circle"
             type="button"
-            class="add-mobile-fab fixed! right-4 bottom-[calc(58px+env(safe-area-inset-bottom))] z-30 w-12! h-12! p-0! flex! items-center! justify-center! shadow-lg! text-lg!"
+            class="add-mobile-fab md:hidden! fixed! right-4 bottom-[calc(58px+env(safe-area-inset-bottom))] z-30 w-12! h-12! p-0! flex! items-center! justify-center! shadow-lg! text-lg!"
             (click)="ctx.openCreate()"
             aria-label="Add record"
           >

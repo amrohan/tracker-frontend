@@ -25,6 +25,7 @@ import { NzTooltipModule } from "ng-zorro-antd/tooltip";
 
 import { AuthService } from "../../core/auth.service";
 import { HeaderService } from "../../core/header.service";
+import { LocalStorageService } from "../../core/local-storage.service";
 import { CollectionSummary } from "../../core/models";
 import { Notify } from "../../core/notify.service";
 import { QuickAddService } from "../../core/quick-add.service";
@@ -52,12 +53,12 @@ import { TrackerIcon } from "../../shared/tracker-icon";
     <div class="h-dvh flex flex-col overflow-hidden bg-surface-container text-text">
       <!-- ================= FIXED SHELL HEADER ================= -->
       <header
-        class="shrink-0 h-14 md:h-16 bg-surface border-b border-outline-variant z-30"
+        class="shrink-0 h-11 bg-surface border-b border-outline-variant z-30"
       >
         <div
-          class="h-full w-full px-3 md:px-6 flex items-center justify-between gap-2"
+          class="h-full w-full px-3 md:px-4 flex items-center justify-between gap-2"
         >
-          <!-- Left: Menu toggle (mobile), Brand, Desktop Collection Switcher -->
+          <!-- Left: Menu toggle (mobile), Sidebar toggle (desktop), Brand, Collection Switcher -->
           <div class="flex items-center gap-2 min-w-0">
             <button
               nz-button
@@ -68,6 +69,19 @@ import { TrackerIcon } from "../../shared/tracker-icon";
               aria-label="Open navigation menu"
             >
               <nz-icon nzType="menu" class="text-lg" />
+            </button>
+
+            <button
+              nz-button
+              nzType="text"
+              type="button"
+              class="hidden! lg:inline-flex! items-center! justify-center! w-8! h-8! p-0! text-text-secondary!"
+              (click)="toggleSidebar()"
+              [attr.aria-label]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+              nz-tooltip
+              [nzTooltipTitle]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+            >
+              <nz-icon [nzType]="sidebarCollapsed() ? 'right' : 'left'" class="text-xs" />
             </button>
 
             <a
@@ -130,10 +144,12 @@ import { TrackerIcon } from "../../shared/tracker-icon";
               [disabled]="globalSearchOpen()"
               nz-tooltip
               nzTooltipTitle="Search (⌘K / Ctrl+K)"
-              class="header-action inline-flex! items-center! justify-center! gap-1.5! h-8! md:h-9! px-2! md:px-2.5! text-text-secondary!"
+              class="header-action inline-flex! items-center! justify-center! gap-1.5! h-8! px-2! md:px-2.5! text-text-secondary!"
             >
               <nz-icon nzType="search" />
-              <span class="hidden lg:inline text-sm">Search</span>
+              @if (!header.detail()) {
+                <span class="hidden lg:inline text-xs font-medium">Search</span>
+              }
             </button>
 
             <button
@@ -145,10 +161,11 @@ import { TrackerIcon } from "../../shared/tracker-icon";
               [disabled]="quickAddOpen()"
               nz-tooltip
               nzTooltipTitle="Quick add"
-              class="header-action inline-flex! items-center! justify-center! gap-1.5! h-8! md:h-9! px-2! md:px-2.5! rounded-lg!"
+              class="header-action inline-flex! items-center! justify-center! gap-1.5! h-8! px-2! md:px-2.5! rounded-lg!"
+              [class.md:hidden!]="!!header.detail()"
             >
               <nz-icon nzType="plus" />
-              <span class="hidden lg:inline text-sm">Quick add</span>
+              <span class="hidden lg:inline text-xs font-semibold">Quick add</span>
             </button>
 
             <button
@@ -163,7 +180,7 @@ import { TrackerIcon } from "../../shared/tracker-icon";
               aria-label="Switch theme"
               nz-tooltip
               nzTooltipTitle="Switch theme"
-              class="inline-flex! items-center! justify-center! w-8! h-8! md:w-9! md:h-9! p-0! text-text-secondary!"
+              class="inline-flex! items-center! justify-center! w-8! h-8! p-0! text-text-secondary!"
             >
               <nz-icon [nzType]="icon()" />
             </button>
@@ -180,7 +197,7 @@ import { TrackerIcon } from "../../shared/tracker-icon";
               aria-label="Account options"
               nz-tooltip
               nzTooltipTitle="Account"
-              class="inline-flex! items-center! justify-center! w-8! h-8! md:w-9! md:h-9! p-0!"
+              class="inline-flex! items-center! justify-center! w-8! h-8! p-0!"
             >
               <nz-avatar class="header-avatar" [nzText]="initials()" />
             </button>
@@ -188,10 +205,98 @@ import { TrackerIcon } from "../../shared/tracker-icon";
         </div>
       </header>
 
-      <!-- ================= FLEX CONTENT HOST ================= -->
-      <main class="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <router-outlet />
-      </main>
+      <!-- ================= BODY: SIDEBAR + CONTENT HOST ================= -->
+      <div class="flex-1 min-h-0 flex overflow-hidden">
+        <!-- Collapsible Desktop Sidebar (>= 1024px) -->
+        <aside
+          class="workspace-sidebar hidden lg:flex flex-col shrink-0 bg-surface border-r border-outline-variant overflow-hidden"
+          [class.is-collapsed]="sidebarCollapsed()"
+          aria-label="Workspace navigation"
+        >
+          <nav class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 flex flex-col gap-0.5">
+            <a
+              routerLink="/"
+              routerLinkActive="nav-active"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="sidebar-link"
+              [nz-tooltip]="sidebarCollapsed() ? 'All trackers' : null"
+              nzTooltipPlacement="right"
+            >
+              <nz-icon nzType="appstore" class="shrink-0 text-[15px]" />
+              @if (!sidebarCollapsed()) {
+                <span class="truncate flex-1">All trackers</span>
+              }
+            </a>
+
+            <a
+              routerLink="/insights"
+              routerLinkActive="nav-active"
+              class="sidebar-link"
+              [nz-tooltip]="sidebarCollapsed() ? 'Insights' : null"
+              nzTooltipPlacement="right"
+            >
+              <nz-icon nzType="line-chart" class="shrink-0 text-[15px]" />
+              @if (!sidebarCollapsed()) {
+                <span class="truncate flex-1">Insights</span>
+              }
+            </a>
+
+            @if (!sidebarCollapsed()) {
+              <div class="sidebar-section-head">
+                <span>Trackers</span>
+                <a
+                  routerLink="/collections/new"
+                  class="sidebar-add-icon"
+                  nz-tooltip
+                  nzTooltipTitle="New tracker"
+                  aria-label="New tracker"
+                >
+                  <nz-icon nzType="plus" />
+                </a>
+              </div>
+            } @else {
+              <div class="my-1.5 border-t border-outline-variant"></div>
+            }
+
+            @for (c of collectionsList(); track c.id) {
+              <a
+                [routerLink]="['/collections', c.id]"
+                class="sidebar-link"
+                [class.nav-active]="isActiveCollection(c.id)"
+                [nz-tooltip]="sidebarCollapsed() ? c.name : null"
+                nzTooltipPlacement="right"
+              >
+                <app-tracker-icon [icon]="c.icon" class="shrink-0 text-[15px]" />
+                @if (!sidebarCollapsed()) {
+                  <span class="truncate flex-1">{{ c.name }}</span>
+                  <span class="text-[11px] text-text-muted tabular-nums shrink-0">{{
+                    c.recordCount
+                  }}</span>
+                }
+              </a>
+            }
+          </nav>
+
+          <div class="shrink-0 p-2 border-t border-outline-variant flex flex-col gap-0.5">
+            <a
+              routerLink="/settings"
+              routerLinkActive="nav-active"
+              class="sidebar-link"
+              [nz-tooltip]="sidebarCollapsed() ? 'Settings' : null"
+              nzTooltipPlacement="right"
+            >
+              <nz-icon nzType="setting" class="shrink-0 text-[15px]" />
+              @if (!sidebarCollapsed()) {
+                <span class="truncate flex-1">Settings</span>
+              }
+            </a>
+          </div>
+        </aside>
+
+        <main class="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+          <router-outlet />
+        </main>
+      </div>
     </div>
 
     <!-- Desktop Collection Switcher Menu -->
@@ -464,6 +569,76 @@ import { TrackerIcon } from "../../shared/tracker-icon";
       cursor: default !important;
       padding: 8px 12px !important;
     }
+
+    /* ---------------- Desktop Collapsible Sidebar ---------------- */
+    .workspace-sidebar {
+      width: 224px;
+      transition: width 160ms var(--ease-standard);
+    }
+
+    .workspace-sidebar.is-collapsed {
+      width: 52px;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 34px;
+      padding: 0 9px;
+      border-radius: 8px;
+      color: var(--app-text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      transition:
+        background-color var(--transition-fast),
+        color var(--transition-fast);
+    }
+
+    .workspace-sidebar.is-collapsed .sidebar-link {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .sidebar-link:hover {
+      background: var(--app-surface-container-high);
+      color: var(--app-text);
+    }
+
+    .sidebar-link.nav-active {
+      background: var(--app-primary-container);
+      color: var(--app-on-primary-container);
+      font-weight: 600;
+    }
+
+    .sidebar-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 9px 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--app-text-muted);
+    }
+
+    .sidebar-add-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      color: var(--app-text-muted);
+      text-decoration: none;
+    }
+
+    .sidebar-add-icon:hover {
+      background: var(--app-surface-container-high);
+      color: var(--app-primary);
+    }
   `,
 })
 export class Shell {
@@ -474,6 +649,7 @@ export class Shell {
   private readonly modal = inject(NzModalService);
   private readonly quickAdd = inject(QuickAddService);
   private readonly notify = inject(Notify);
+  private readonly storage = inject(LocalStorageService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly collections = httpResource<CollectionSummary[]>(
@@ -484,9 +660,18 @@ export class Shell {
     () => this.collections.value() ?? [],
   );
 
+  protected readonly sidebarCollapsed = signal<boolean>(
+    this.storage.getItem<boolean>("pt-sidebar-collapsed") === true,
+  );
   protected readonly mobileMenuOpen = signal<boolean>(false);
   protected readonly globalSearchOpen = signal(false);
   protected readonly quickAddOpen = signal(false);
+
+  protected toggleSidebar(): void {
+    const next = !this.sidebarCollapsed();
+    this.sidebarCollapsed.set(next);
+    this.storage.setItem("pt-sidebar-collapsed", next);
+  }
 
   @HostListener("window:keydown", ["$event"])
   protected onGlobalShortcut(event: KeyboardEvent): void {
