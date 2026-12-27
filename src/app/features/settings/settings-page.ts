@@ -6,6 +6,10 @@ import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzRadioModule } from "ng-zorro-antd/radio";
 import { AuthService } from "../../core/auth.service";
 import { COLOR_THEMES } from "../../core/color-themes";
+import {
+  RECORD_OPENING_OPTIONS,
+  RecordPresentationService,
+} from "../../core/record-presentation.service";
 import { NzThemeType, ThemeService } from "../../core/theme.service";
 
 @Component({
@@ -110,7 +114,7 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
 
         <!-- Accent Color -->
         <section
-          class="rounded-xl border border-outline-variant bg-surface p-4 sm:p-5"
+          class="mb-4 rounded-xl border border-outline-variant bg-surface p-4 sm:p-5"
           aria-labelledby="color-h"
         >
           <div class="mb-3.5">
@@ -162,6 +166,62 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
             }
           </div>
         </section>
+
+        <!-- Record Opening Preference -->
+        <section
+          class="rounded-xl border border-outline-variant bg-surface p-4 sm:p-5"
+          aria-labelledby="record-opening-h"
+        >
+          <div class="mb-3.5">
+            <h2
+              id="record-opening-h"
+              class="m-0 text-base font-semibold text-text"
+            >
+              Record Opening
+            </h2>
+            <p class="m-0 mt-0.5 text-xs sm:text-sm text-text-muted">
+              Choose how records open when you select one from a tracker.
+            </p>
+          </div>
+
+          <div
+            class="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+            role="radiogroup"
+            aria-labelledby="record-opening-h"
+          >
+            @for (opt of recordOpeningOptions; track opt.value) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="recordPresentation.mode() === opt.value"
+                (click)="recordPresentation.setMode(opt.value)"
+                class="group relative flex min-h-14 w-full min-w-0 flex-col items-start gap-1 rounded-xl border border-outline-variant bg-surface px-3.5 py-3 text-left text-text transition-colors hover:border-primary hover:bg-surface-container-high focus:outline-none focus-visible:ring-2 focus-visible:ring-primary aria-checked:border-primary aria-checked:bg-primary-container"
+              >
+                <div class="flex w-full items-center gap-2">
+                  <nz-icon
+                    [nzType]="opt.icon"
+                    class="shrink-0 text-base text-primary!"
+                    aria-hidden="true"
+                  />
+                  <span class="min-w-0 flex-1 truncate text-sm font-semibold">
+                    {{ opt.label }}
+                  </span>
+                  @if (recordPresentation.mode() === opt.value) {
+                    <nz-icon
+                      nzType="check-circle"
+                      nzTheme="fill"
+                      class="shrink-0 text-base text-primary!"
+                      aria-hidden="true"
+                    />
+                  }
+                </div>
+                <span class="text-xs leading-snug text-text-muted">
+                  {{ opt.description }}
+                </span>
+              </button>
+            }
+          </div>
+        </section>
       </div>
     </div>
   `,
@@ -177,7 +237,9 @@ import { NzThemeType, ThemeService } from "../../core/theme.service";
 export class SettingsPage {
   protected readonly theme = inject(ThemeService);
   protected readonly auth = inject(AuthService);
+  protected readonly recordPresentation = inject(RecordPresentationService);
   protected readonly colorThemes = COLOR_THEMES;
+  protected readonly recordOpeningOptions = RECORD_OPENING_OPTIONS;
 
   protected readonly officialThemes: {
     type: NzThemeType;

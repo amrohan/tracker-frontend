@@ -1,0 +1,466 @@
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from "@angular/core";
+import { NzIconModule } from "ng-zorro-antd/icon";
+import { NzModalService } from "ng-zorro-antd/modal";
+
+import {
+  CollectionContext,
+  RecordDrawerMode,
+} from "../../core/collection-context";
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+  formatNumber,
+} from "../../core/format";
+import {
+  fieldErrors,
+  httpStatus,
+  problemExtension,
+  problemMessage,
+} from "../../core/http-errors";
+import { Field, RecordReference, TrackerRecord } from "../../core/models";
+import { Notify } from "../../core/notify.service";
+import { RecordsApi } from "../../core/records-api.service";
+import { richTextToPlainText } from "../../core/rich-text.utils";
+import { WebShareService } from "../../core/web-share.service";
+import { ConfirmDialog } from "../../shared/confirm-dialog";
+import { FieldValue } from "../../shared/field-value";
+import { ShareDialog } from "../../shared/share-dialog";
+import { recordLabel } from "../collection/record-list.utils";
+import { DynamicForm } from "./dynamic-form";
+
+@Component({
+  selector: "app-record-detail-panel",
+  imports: [NzIconModule, FieldValue, DynamicForm],
+  template: `
+    @if (mode() === "view") {
+      @if (record(); as r) {
+        <div class="view-content">
+          <dl class="fields">
+            @for (f of ctx.fields(); track f.id) {
+              <div class="item" [class.item-stacked]="f.type === 'richText'">
+                <dt>
+                  <nz-icon
+                    class="field-icon"
+                    [nzType]="typeIcon(f.type)"
+                    aria-hidden="true"
+                  />
+                  <span>{{ f.name }}</span>
+                </dt>
+                <dd>
+                  <app-field-value
+                    mode="detail"
+                    [field]="f"
+                    [value]="r.values[f.key]"
+                    [references]="references()"
+                  />
+                </dd>
+              </div>
+            }
+          </dl>
+
+          <div class="meta">
+            <span class="meta-chip">
+              <nz-icon nzType="history" aria-hidden="true" />
+              Created {{ dateTime(r.createdAt) }}
+            </span>
+            <span class="meta-chip">
+              <nz-icon nzType="clock-circle" aria-hidden="true" />
+              Updated {{ dateTime(r.updatedAt) }}
+            </span>
+          </div>
+        </div>
+      }
+    } @else {
+      <div class="form-content">
+        <app-dynamic-form
+          [fields]="ctx.fields()"
+          [initial]="
+            mode() === 'edit'
+              ? (record()?.values ?? null)
+              : (initialValues() ?? null)
+          "
+          [references]="references()"
+          [serverErrors]="serverErrors()"
+          [saving]="saving()"
+          [showActions]="false"
+          [submitLabel]="mode() === 'edit' ? 'Save changes' : 'Add record'"
+          (submitted)="save($event)"
+          (cancelled)="cancelEdit()"
+        />
+      </div>
+    }
+  `,
+  styles: `
+    /* ---------------- View Mode Fields List ---------------- */
+    .view-content {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .fields {
+      margin: 0;
+      border: 1px solid var(--app-outline-variant);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--app-surface-container-low);
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: minmax(120px, 170px) minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--app-outline-variant);
+      transition: background-color 0.12s ease;
+    }
+
+    .item:last-child {
+      border-bottom: 0;
+    }
+
+    .item.item-stacked {
+      grid-template-columns: 1fr;
+      gap: 8px;
+      padding: 12px 14px;
+    }
+
+    .item:nth-child(even) {
+      background: color-mix(
+        in srgb,
+        var(--app-surface-container) 45%,
+        transparent
+      );
+    }
+
+    dt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--app-text-muted);
+      padding-top: 1px;
+    }
+
+    .field-icon {
+      font-size: 15px;
+      color: var(--app-primary);
+      opacity: 0.85;
+      flex: none;
+    }
+
+    dd {
+      margin: 0;
+      line-height: 1.5;
+      font-size: 0.9375rem;
+      color: var(--app-text);
+      overflow-wrap: anywhere;
+    }
+
+    /* ---------------- Meta Chips ---------------- */
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--app-surface-container);
+      color: var(--app-text-muted);
+      font-size: 0.8125rem;
+      font-weight: 500;
+    }
+
+    /* ---------------- Form Content ---------------- */
+    .form-content {
+      padding: 4px 0;
+    }
+
+    .form-content ::ng-deep input.ant-input:not(textarea),
+    .form-content ::ng-deep .ant-select-selector,
+    .form-content ::ng-deep .ant-picker {
+      min-height: 40px;
+    }
+
+    @media (max-width: 767px) {
+      .form-content ::ng-deep input.ant-input:not(textarea),
+      .form-content ::ng-deep .ant-select-selector,
+      .form-content ::ng-deep .ant-picker {
+        min-height: 44px;
+      }
+    }
+
+    /* ---------------- Mobile Adjustments ---------------- */
+    @media (max-width: 560px) {
+      .item {
+        grid-template-columns: 1fr;
+        gap: 4px;
+        padding: 11px 14px;
+      }
+
+      dt {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .field-icon {
+        display: none;
+      }
+    }
+  `,
+})
+export class RecordDetailPanel {
+  readonly mode = input.required<RecordDrawerMode>();
+  readonly record = input<TrackerRecord | undefined>(undefined);
+  readonly references = input<Record<string, RecordReference>>({});
+  readonly initialValues = input<Record<string, unknown> | undefined>(
+    undefined,
+  );
+
+  readonly saved = output<{
+    record?: TrackerRecord;
+    references: Record<string, RecordReference>;
+    created: boolean;
+  }>();
+  readonly deleted = output<void>();
+  readonly editRequested = output<void>();
+  readonly cancelRequested = output<void>();
+
+  protected readonly ctx = inject(CollectionContext);
+  private readonly api = inject(RecordsApi);
+  private readonly modal = inject(NzModalService);
+  private readonly notify = inject(Notify);
+  private readonly webShare = inject(WebShareService);
+
+  private readonly dynamicForm = viewChild(DynamicForm);
+
+  protected readonly dateTime = formatDateTime;
+
+  readonly saving = signal(false);
+  readonly serverErrors = signal<Record<string, string[]>>({});
+
+  readonly title = computed(() => {
+    const m = this.mode();
+    const r = this.record();
+    const titleKey = this.ctx.titleField()?.key;
+
+    if (m === "create") return "New record";
+    if (m === "edit") {
+      const name = r ? recordLabel(r, titleKey, "record") : "record";
+      return `Edit ${name}`;
+    }
+    return r ? recordLabel(r, titleKey, "Record") : "Record";
+  });
+
+  clearErrors(): void {
+    this.serverErrors.set({});
+  }
+
+  submitForm(): void {
+    this.dynamicForm()?.submit();
+  }
+
+  switchToEdit(): void {
+    if (this.record()) {
+      this.serverErrors.set({});
+      this.editRequested.emit();
+    }
+  }
+
+  cancelEdit(): void {
+    this.serverErrors.set({});
+    this.cancelRequested.emit();
+  }
+
+  protected typeIcon(type: string): string {
+    const map: Record<string, string> = {
+      text: "font-size",
+      longText: "file-text",
+      richText: "form",
+      number: "number",
+      currency: "dollar",
+      date: "calendar",
+      dateTime: "clock-circle",
+      boolean: "check-square",
+      select: "down-circle",
+      multiSelect: "unordered-list",
+      rating: "star",
+      reference: "link",
+      multiReference: "share-alt",
+      url: "global",
+    };
+    return map[type] || "file";
+  }
+
+  protected async save(values: Record<string, unknown>): Promise<void> {
+    const currentMode = this.mode();
+    const currentRecord = this.record();
+
+    this.saving.set(true);
+    this.serverErrors.set({});
+
+    try {
+      if (currentMode === "edit" && currentRecord) {
+        const res = await this.api.update(
+          currentRecord.id,
+          values,
+          currentRecord.version,
+        );
+        this.notify.info("Record saved.");
+        this.ctx.recordsChanged();
+
+        const mergedRefs = {
+          ...this.references(),
+          ...(res?.references ?? {}),
+        };
+        this.saved.emit({
+          record: res?.record,
+          references: mergedRefs,
+          created: false,
+        });
+      } else {
+        const collectionId = this.ctx.id();
+        if (!collectionId) return;
+        await this.api.create(collectionId, values);
+        this.webShare.setRecentTrackerId(collectionId);
+        this.notify.info("Record added.");
+        this.ctx.recordsChanged();
+        this.saved.emit({ references: {}, created: true });
+      }
+    } catch (err) {
+      if (httpStatus(err) === 400) {
+        this.serverErrors.set(fieldErrors(err));
+      }
+      this.notify.error(problemMessage(err, "Could not save the record."));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  async remove(): Promise<void> {
+    const r = this.record();
+    if (!r) return;
+
+    const name = recordLabel(r, this.ctx.titleField()?.key, "record");
+    const ok = await this.confirm(
+      "Delete record?",
+      `"${name}" will be permanently deleted.`,
+      "Delete",
+    );
+    if (!ok) return;
+
+    try {
+      await this.api.remove(r.id, false);
+    } catch (err) {
+      if (httpStatus(err) !== 409) {
+        this.notify.error(problemMessage(err));
+        return;
+      }
+
+      const count = problemExtension<number>(err, "referenceCount") ?? 0;
+      const again = await this.confirm(
+        "This record is referenced elsewhere",
+        `${count} other record(s) point to "${name}". Deleting it will clear those references.`,
+        "Delete anyway",
+      );
+      if (!again) return;
+
+      try {
+        await this.api.remove(r.id, true);
+      } catch (e2) {
+        this.notify.error(problemMessage(e2));
+        return;
+      }
+    }
+
+    this.notify.info("Record deleted.");
+    this.ctx.recordsChanged();
+    this.deleted.emit();
+  }
+
+  shareRecord(): void {
+    const r = this.record();
+    const col = this.ctx.detail.value();
+    if (!r || !col) return;
+
+    const titleKey = this.ctx.titleField()?.key;
+    const title = recordLabel(r, titleKey, "Record");
+    const fieldsList = col.fields.map((f) => ({
+      label: f.name,
+      value: this.formatShareValue(f, r.values[f.key]),
+    }));
+
+    this.modal.create({
+      nzContent: ShareDialog,
+      nzData: {
+        type: "record",
+        title,
+        subtitle: col.name,
+        icon: col.icon,
+        fields: fieldsList,
+        recordId: r.id,
+      },
+      nzFooter: null,
+      nzWidth: 620,
+      nzStyle: { maxWidth: "95vw" },
+    });
+  }
+
+  private formatShareValue(f: Field, v: unknown): string {
+    if (v === null || v === undefined || v === "") return "—";
+    if (f.type === "boolean") return v === true ? "Yes" : "No";
+    if (f.type === "rating") return `${v} / ${f.config?.max ?? 5} ★`;
+    if (f.type === "currency")
+      return formatCurrency(Number(v), f.config?.currency ?? "USD");
+    if (f.type === "number") return formatNumber(Number(v));
+    if (f.type === "date") return formatDate(String(v));
+    if (f.type === "dateTime") return formatDateTime(String(v));
+    if (f.type === "multiSelect" && Array.isArray(v)) return v.join(", ");
+    if (f.type === "reference" && typeof v === "string") {
+      return this.references()[v]?.label ?? String(v);
+    }
+    if (f.type === "multiReference" && Array.isArray(v)) {
+      return v
+        .map((id) => this.references()[id]?.label ?? String(id))
+        .join(", ");
+    }
+    if (f.type === "richText") {
+      return richTextToPlainText(v) || "—";
+    }
+    return String(v);
+  }
+
+  private confirm(
+    title: string,
+    message: string,
+    confirmLabel: string,
+  ): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      const modalRef = this.modal.create<ConfirmDialog, unknown, boolean>({
+        nzContent: ConfirmDialog,
+        nzData: { title, message, confirmLabel, destructive: true },
+        nzFooter: null,
+        nzWidth: 420,
+      });
+      modalRef.afterClose.subscribe((val) => resolve(val === true));
+    });
+  }
+}

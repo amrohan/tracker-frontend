@@ -8,8 +8,10 @@ import {
   signal,
   untracked,
 } from "@angular/core";
+import { Router } from "@angular/router";
 import { CollectionDetail, Field, RecordReference, TrackerRecord } from "./models";
 import { HttpCacheService } from "./http-cache.service";
+import { RecordPresentationService } from "./record-presentation.service";
 
 export type RecordDrawerMode = "view" | "edit" | "create";
 
@@ -27,6 +29,8 @@ export interface RecordDrawerState {
 @Service({ autoProvided: false })
 export class CollectionContext {
   private readonly cache = inject(HttpCacheService);
+  private readonly router = inject(Router);
+  private readonly recordPrefs = inject(RecordPresentationService);
   readonly id = signal<string | null>(null);
 
   readonly detail = httpResource<CollectionDetail>(() => {
@@ -58,10 +62,27 @@ export class CollectionContext {
   }
 
   openEdit(record: TrackerRecord, references?: Record<string, RecordReference>): void {
+    const collectionId = this.id();
+    if (this.recordPrefs.mode() === "page" && collectionId) {
+      this.drawerState.set(null);
+      void this.router.navigate(["/collections", collectionId, "records", record.id], {
+        queryParams: { mode: "edit" },
+        state: { record, references: references ?? {} },
+      });
+      return;
+    }
     this.drawerState.set({ mode: "edit", record, references });
   }
 
   openView(record: TrackerRecord, references?: Record<string, RecordReference>): void {
+    const collectionId = this.id();
+    if (this.recordPrefs.mode() === "page" && collectionId) {
+      this.drawerState.set(null);
+      void this.router.navigate(["/collections", collectionId, "records", record.id], {
+        state: { record, references: references ?? {} },
+      });
+      return;
+    }
     this.drawerState.set({ mode: "view", record, references });
   }
 
