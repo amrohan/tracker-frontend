@@ -213,6 +213,46 @@ export function toggleGroup(
   };
 }
 
+export function countUncheckedBefore(
+  doc: ChecklistDocument,
+  groupId: string,
+  itemId: string,
+): number {
+  const group = doc.groups.find((g) => g.id === groupId);
+  if (!group) return 0;
+  const idx = group.items.findIndex((i) => i.id === itemId);
+  if (idx <= 0) return 0;
+  let count = 0;
+  for (let i = 0; i < idx; i++) {
+    if (!group.items[i].checked) count++;
+  }
+  return count;
+}
+
+export function markUpToItem(
+  doc: ChecklistDocument,
+  groupId: string,
+  itemId: string,
+): ChecklistDocument {
+  const today = toIsoDateToday();
+  return {
+    type: "checklist",
+    groups: doc.groups.map((g) => {
+      if (g.id !== groupId) return g;
+      const idx = g.items.findIndex((i) => i.id === itemId);
+      if (idx < 0) return g;
+      return {
+        ...g,
+        items: g.items.map((item, i) =>
+          i <= idx
+            ? { ...item, checked: true, watchedDate: item.watchedDate || today }
+            : item,
+        ),
+      };
+    }),
+  };
+}
+
 export function updateItem(
   doc: ChecklistDocument,
   groupId: string,

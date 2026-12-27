@@ -12,6 +12,7 @@ import { NzDatePickerModule } from "ng-zorro-antd/date-picker";
 import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzInputModule } from "ng-zorro-antd/input";
 import { NzSelectModule } from "ng-zorro-antd/select";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 
 import {
   ChecklistDocument,
@@ -22,8 +23,10 @@ import {
   addItemToGroup,
   computeChecklistProgress,
   computeGroupProgress,
+  countUncheckedBefore,
   filterGroupItems,
   findFirstUnchecked,
+  markUpToItem,
   parseChecklist,
   removeGroup,
   removeItem,
@@ -44,6 +47,7 @@ import { RatingInput } from "./rating-input";
     NzIconModule,
     NzInputModule,
     NzSelectModule,
+    NzTooltipDirective,
     RatingInput,
   ],
   template: `
@@ -285,6 +289,39 @@ import { RatingInput } from "./rating-input";
               </div>
 
               @if (isExpanded(group.id)) {
+                @if (pendingBulk(); as bulk) {
+                  @if (bulk.groupId === group.id) {
+                    <div class="cl-bulk-bar" role="status">
+                      <span class="cl-bulk-text">
+                        {{ bulk.count }} earlier
+                        {{ bulk.count === 1 ? "episode is" : "episodes are" }}
+                        unwatched
+                      </span>
+                      <div class="cl-bulk-actions">
+                        <button
+                          nz-button
+                          nzType="primary"
+                          nzSize="small"
+                          type="button"
+                          class="rounded-lg!"
+                          [disabled]="disabled()"
+                          (click)="confirmMarkUpTo(bulk.groupId, bulk.itemId)"
+                        >
+                          Mark up to {{ bulk.title }}
+                        </button>
+                        <button
+                          nz-button
+                          nzType="text"
+                          nzSize="small"
+                          type="button"
+                          (click)="pendingBulk.set(null)"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  }
+                }
                 @if (filteredItems.length === 0) {
                   <div class="cl-empty-filter">
                     No {{ filter() === "checked" ? "watched" : "unwatched" }} episodes.
@@ -422,18 +459,36 @@ import { RatingInput } from "./rating-input";
                             </div>
 
                             @if (!readonly()) {
-                              <button
-                                nz-button
-                                nzType="text"
-                                nzSize="small"
-                                type="button"
-                                class="cl-edit-btn"
-                                [disabled]="disabled()"
-                                (click)="startEdit(group.id, item)"
-                                [attr.aria-label]="'Edit ' + item.title"
-                              >
-                                <nz-icon nzType="edit" />
-                              </button>
+                              <div class="cl-item-tools">
+                                @if (uncheckedBeforeCount(group.id, item.id) > 0) {
+                                  <button
+                                    nz-button
+                                    nzType="text"
+                                    nzSize="small"
+                                    type="button"
+                                    class="cl-edit-btn"
+                                    [disabled]="disabled()"
+                                    (click)="confirmMarkUpTo(group.id, item.id)"
+                                    nz-tooltip
+                                    nzTooltipTitle="Check up to here"
+                                    [attr.aria-label]="'Mark all episodes up to ' + item.title + ' watched'"
+                                  >
+                                    <nz-icon nzType="vertical-align-top" />
+                                  </button>
+                                }
+                                <button
+                                  nz-button
+                                  nzType="text"
+                                  nzSize="small"
+                                  type="button"
+                                  class="cl-edit-btn"
+                                  [disabled]="disabled()"
+                                  (click)="startEdit(group.id, item)"
+                                  [attr.aria-label]="'Edit ' + item.title"
+                                >
+                                  <nz-icon nzType="edit" />
+                                </button>
+                              </div>
                             }
                           </div>
                         }
@@ -787,6 +842,36 @@ import { RatingInput } from "./rating-input";
       white-space: nowrap;
     }
 
+    .cl-item-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex: none;
+    }
+
+    .cl-bulk-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px 8px 36px;
+      border-top: 1px solid var(--app-outline-variant);
+      background: color-mix(in srgb, var(--app-primary-container) 42%, var(--app-surface));
+    }
+
+    .cl-bulk-text {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--app-text);
+    }
+
+    .cl-bulk-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
     .cl-edit-btn {
       opacity: 0.6;
       flex: none;
@@ -867,6 +952,12 @@ export class ChecklistEditor {
   protected readonly showAddGroup = signal(false);
   protected readonly newGroupTitle = signal("Season 1");
   protected readonly newGroupCount = signal(12);
+  protected readonly pendingBulk = signal<{
+    groupId: string;
+    itemId: string;
+    title: string;
+    count: number;
+  } | null>(null);
 
   /** Tracks explicitly toggled seasons; by default only the first season with an unchecked item is expanded. */
   private readonly expandedOverrides = signal<Map<string, boolean>>(new Map());
@@ -945,12 +1036,39 @@ export class ChecklistEditor {
     this.emit(addItemToGroup(this.doc(), groupId));
   }
 
+  protected uncheckedBeforeCount(groupId: string, itemId: string): number {
+    return countUncheckedBefore(this.doc(), groupId, itemId);
+  }
+
   protected onToggleItem(
     groupId: string,
     itemId: string,
     checked: boolean,
   ): void {
-    this.emit(toggleItem(this.doc(), groupId, itemId, checked));
+    const currentDoc = this.doc();
+    if (checked) {
+      const earlierCount = countUncheckedBefore(currentDoc, groupId, itemId);
+      if (earlierCount > 0) {
+        const group = currentDoc.groups.find((g) => g.id === groupId);
+        const item = group?.items.find((i) => i.id === itemId);
+        this.pendingBulk.set({
+          groupId,
+          itemId,
+          title: item?.title ?? "here",
+          count: earlierCount,
+        });
+      } else {
+        this.pendingBulk.set(null);
+      }
+    } else if (this.pendingBulk()?.itemId === itemId) {
+      this.pendingBulk.set(null);
+    }
+    this.emit(toggleItem(currentDoc, groupId, itemId, checked));
+  }
+
+  protected confirmMarkUpTo(groupId: string, itemId: string): void {
+    this.pendingBulk.set(null);
+    this.emit(markUpToItem(this.doc(), groupId, itemId));
   }
 
   protected onToggleGroup(groupId: string, checked: boolean): void {

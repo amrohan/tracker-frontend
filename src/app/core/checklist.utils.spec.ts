@@ -7,8 +7,10 @@ import {
   checklistToSummaryText,
   computeChecklistProgress,
   computeGroupProgress,
+  countUncheckedBefore,
   filterGroupItems,
   findFirstUnchecked,
+  markUpToItem,
   parseChecklist,
   removeGroup,
   removeItem,
@@ -86,4 +88,26 @@ test("adding and removing items/groups keeps progress accurate", () => {
     groupCount: 0,
   });
   assert.equal(checklistToSummaryText(doc), "—");
+});
+
+test("countUncheckedBefore and markUpToItem mark all earlier episodes in a season", () => {
+  let doc = addGroup(parseChecklist(null), "Season 1", 10);
+  const g1 = doc.groups[0].id;
+  const ep8 = doc.groups[0].items[7];
+
+  assert.equal(countUncheckedBefore(doc, g1, ep8.id), 7);
+  assert.equal(countUncheckedBefore(doc, g1, doc.groups[0].items[0].id), 0);
+
+  doc = toggleItem(doc, g1, doc.groups[0].items[1].id, true);
+  assert.equal(countUncheckedBefore(doc, g1, ep8.id), 6);
+
+  doc = markUpToItem(doc, g1, ep8.id);
+  assert.deepEqual(computeGroupProgress(doc.groups[0]), {
+    checked: 8,
+    total: 10,
+    percent: 80,
+    groupCount: 1,
+  });
+  assert.equal(countUncheckedBefore(doc, g1, ep8.id), 0);
+  assert.equal(findFirstUnchecked(doc)?.item.title, "Episode 9");
 });
