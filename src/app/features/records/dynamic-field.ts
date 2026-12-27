@@ -17,6 +17,7 @@ import {
   toLocalInput,
 } from "../../core/format";
 import { Field, FieldType, RecordReference } from "../../core/models";
+import { ChecklistEditor } from "../../shared/checklist-editor";
 import { RatingInput } from "../../shared/rating-input";
 import { ReferenceSelector } from "../../shared/reference-selector";
 import { RichTextEditor } from "../../shared/rich-text-editor";
@@ -31,6 +32,7 @@ import { RichTextEditor } from "../../shared/rich-text-editor";
     NzSwitchModule,
     NzDatePickerModule,
     NzIconModule,
+    ChecklistEditor,
     RatingInput,
     ReferenceSelector,
     RichTextEditor,
@@ -87,6 +89,21 @@ import { RichTextEditor } from "../../shared/rich-text-editor";
               <span>{{ label() }}</span>
             </label>
             <output class="formula-value">{{ computedText() }}</output>
+            @if (field().description) {
+              <span class="muted hint">{{ field().description }}</span>
+            }
+          </div>
+        }
+        @case ("checklist") {
+          <div class="field-item">
+            <label class="field-label">
+              <nz-icon [nzType]="typeIcon(field().type)" class="type-icon" />
+              <span>{{ label() }}</span>
+            </label>
+            <app-checklist-editor
+              [value]="value()"
+              (valueChange)="value.set($event)"
+            />
             @if (field().description) {
               <span class="muted hint">{{ field().description }}</span>
             }
@@ -474,6 +491,7 @@ export class DynamicField {
       text: "font-size",
       longText: "file-text",
       richText: "form",
+      checklist: "check-square",
       number: "number",
       currency: "dollar",
       date: "calendar",

@@ -15,7 +15,8 @@ export type FieldType =
   | "url"
   | "formula"
   | "lookup"
-  | "rollup";
+  | "rollup"
+  | "checklist";
 export type FormulaResultType = "number" | "text" | "boolean" | "date" | "dateTime";
 export type AggregationType =
   | "none"

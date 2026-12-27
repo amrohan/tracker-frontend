@@ -1,4 +1,4 @@
-import { Component, computed, input } from "@angular/core";
+import { Component, computed, input, output } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { NzButtonModule } from "ng-zorro-antd/button";
 import { NzDropdownModule } from "ng-zorro-antd/dropdown";
@@ -14,11 +14,17 @@ import {
 } from "../core/format";
 import { Field, RecordReference } from "../core/models";
 import {
+  ChecklistDocument,
+  checklistToSummaryText,
+  computeChecklistProgress,
+} from "../core/checklist.utils";
+import {
   isEmptyRichText,
   isRichTextDoc,
   richTextExcerpt,
   richTextToPlainText,
 } from "../core/rich-text.utils";
+import { ChecklistEditor } from "./checklist-editor";
 import { RichTextViewer } from "./rich-text-viewer";
 
 @Component({
@@ -30,10 +36,11 @@ import { RichTextViewer } from "./rich-text-viewer";
     NzButtonModule,
     NzDropdownModule,
     NzMenuModule,
+    ChecklistEditor,
     RichTextViewer,
   ],
   template: `
-    @if (isEmpty()) {
+    @if (isEmpty() && !(field().type === "checklist" && mode() === "detail")) {
       <span class="muted">—</span>
     } @else {
       @switch (field().type) {
@@ -201,6 +208,32 @@ import { RichTextViewer } from "./rich-text-viewer";
           }
         }
 
+        @case ("checklist") {
+          @if (mode() === "detail") {
+            <app-checklist-editor
+              [value]="value()"
+              [readonly]="!interactive()"
+              (valueChange)="checklistChange.emit($event)"
+            />
+          } @else {
+            @let p = checklistProgress();
+            <div
+              class="checklist-grid-cell"
+              [attr.aria-label]="p.checked + ' of ' + p.total + ' completed (' + p.percent + '%)'"
+            >
+              <div class="checklist-grid-track">
+                <div
+                  class="checklist-grid-fill"
+                  [style.width.%]="p.percent"
+                ></div>
+              </div>
+              <span class="checklist-grid-label tabular-nums">
+                {{ p.checked }}/{{ p.total }}
+              </span>
+            </div>
+          }
+        }
+
         @default {
           <span>
             {{ text() }}
@@ -340,6 +373,39 @@ import { RichTextViewer } from "./rich-text-viewer";
       max-height: 320px;
       overflow-y: auto;
     }
+
+    .checklist-grid-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 92px;
+      max-width: 150px;
+      width: 100%;
+    }
+
+    .checklist-grid-track {
+      flex: 1 1 auto;
+      height: 6px;
+      min-width: 44px;
+      border-radius: 999px;
+      background: var(--app-surface-container-high);
+      overflow: hidden;
+    }
+
+    .checklist-grid-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--app-primary);
+      transition: width 180ms ease;
+    }
+
+    .checklist-grid-label {
+      flex: none;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--app-text-muted);
+      white-space: nowrap;
+    }
   `,
 })
 export class FieldValue {
@@ -347,9 +413,19 @@ export class FieldValue {
   readonly value = input<unknown>(undefined);
   readonly references = input<Record<string, RecordReference>>({});
   readonly mode = input<"preview" | "detail">("preview");
+  readonly interactive = input<boolean>(false);
+
+  readonly checklistChange = output<ChecklistDocument | null>();
+
+  protected readonly checklistProgress = computed(() =>
+    computeChecklistProgress(this.value()),
+  );
 
   protected readonly isEmpty = computed(() => {
     const v = this.value();
+    if (this.field().type === "checklist") {
+      return computeChecklistProgress(v).total === 0;
+    }
     if (this.field().type === "richText" || isRichTextDoc(v)) {
       return isEmptyRichText(v);
     }
@@ -427,6 +503,8 @@ export class FieldValue {
         }
       case "richText":
         return richTextToPlainText(v);
+      case "checklist":
+        return checklistToSummaryText(v);
       default:
         return isRichTextDoc(v) ? richTextToPlainText(v) : String(v);
     }

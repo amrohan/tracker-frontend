@@ -29,6 +29,7 @@ import {
 import { Field, RecordReference, TrackerRecord } from "../../core/models";
 import { Notify } from "../../core/notify.service";
 import { RecordsApi } from "../../core/records-api.service";
+import { ChecklistDocument, checklistToSummaryText } from "../../core/checklist.utils";
 import { richTextToPlainText } from "../../core/rich-text.utils";
 import { WebShareService } from "../../core/web-share.service";
 import { ConfirmDialog } from "../../shared/confirm-dialog";
@@ -46,7 +47,12 @@ import { DynamicForm } from "./dynamic-form";
         <div class="view-content">
           <dl class="fields">
             @for (f of ctx.fields(); track f.id) {
-              <div class="item" [class.item-stacked]="f.type === 'richText'">
+              <div
+                class="item"
+                [class.item-stacked]="
+                  f.type === 'richText' || f.type === 'checklist'
+                "
+              >
                 <dt>
                   <nz-icon
                     class="field-icon"
@@ -61,6 +67,8 @@ import { DynamicForm } from "./dynamic-form";
                     [field]="f"
                     [value]="r.values[f.key]"
                     [references]="references()"
+                    [interactive]="ctx.canEdit()"
+                    (checklistChange)="saveChecklist(f.key, $event)"
                   />
                 </dd>
               </div>
@@ -290,6 +298,39 @@ export class RecordDetailPanel {
     this.cancelRequested.emit();
   }
 
+  protected async saveChecklist(
+    fieldKey: string,
+    nextChecklist: ChecklistDocument | null,
+  ): Promise<void> {
+    const currentRecord = this.record();
+    if (!currentRecord || !this.ctx.canEdit()) return;
+
+    const nextValues: Record<string, unknown> = {
+      ...currentRecord.values,
+      [fieldKey]: nextChecklist,
+    };
+
+    try {
+      const res = await this.api.update(
+        currentRecord.id,
+        nextValues,
+        currentRecord.version,
+      );
+      this.ctx.recordsChanged();
+      const mergedRefs = {
+        ...this.references(),
+        ...(res?.references ?? {}),
+      };
+      this.saved.emit({
+        record: res?.record,
+        references: mergedRefs,
+        created: false,
+      });
+    } catch (err) {
+      this.notify.error(problemMessage(err, "Could not update checklist."));
+    }
+  }
+
   protected typeIcon(type: string): string {
     const map: Record<string, string> = {
       text: "font-size",
@@ -306,6 +347,7 @@ export class RecordDetailPanel {
       reference: "link",
       multiReference: "share-alt",
       url: "global",
+      checklist: "check-square",
     };
     return map[type] || "file";
   }
@@ -444,6 +486,9 @@ export class RecordDetailPanel {
     }
     if (f.type === "richText") {
       return richTextToPlainText(v) || "—";
+    }
+    if (f.type === "checklist") {
+      return checklistToSummaryText(v);
     }
     return String(v);
   }

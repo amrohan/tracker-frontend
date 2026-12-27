@@ -33,33 +33,14 @@ import { RecordDetailPanel } from "./record-detail-panel";
     RecordDetailPanel,
   ],
   template: `
-    <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-      <div
-        class="mx-auto w-full max-w-3xl px-3 sm:px-6 py-4 sm:py-6 pb-[calc(32px+env(safe-area-inset-bottom))]"
-      >
-        <!-- Top Back Navigation -->
-        <div class="mb-3 flex items-center justify-between gap-2">
-          <a
-            nz-button
-            nzType="text"
-            class="inline-flex! items-center! gap-1.5! -ml-2! text-text-muted! hover:text-text!"
-            [routerLink]="backCommands()"
-          >
-            <nz-icon nzType="arrow-left" />
-            <span>Back to {{ collectionName() }}</span>
-          </a>
+    <div class="flex-1 min-h-0 flex flex-col bg-surface">
+      @if (loading() && !record()) {
+        <div class="flex-1 flex items-center justify-center p-6">
+          <nz-spin nzTip="Loading record…" />
         </div>
-
-        @if (loading() && !record()) {
-          <div
-            class="flex min-h-60 items-center justify-center rounded-xl border border-outline-variant bg-surface"
-          >
-            <nz-spin nzTip="Loading record…" />
-          </div>
-        } @else if (error()) {
-          <div
-            class="empty-state w-full rounded-xl border border-outline-variant bg-surface py-12"
-          >
+      } @else if (error()) {
+        <div class="flex-1 flex items-center justify-center p-6">
+          <div class="empty-state w-full max-w-md">
             <div class="empty-icon-box error-box" aria-hidden="true">
               <nz-icon nzType="search" />
             </div>
@@ -70,104 +51,118 @@ import { RecordDetailPanel } from "./record-detail-panel";
               Back to tracker
             </a>
           </div>
-        } @else if (record(); as r) {
-          <article
-            class="rounded-xl border border-outline-variant bg-surface shadow-xs overflow-hidden"
-          >
-            <!-- Record Header -->
-            <header
-              class="flex flex-wrap items-start justify-between gap-3 border-b border-outline-variant px-4 sm:px-6 py-4"
+        </div>
+      } @else if (record(); as r) {
+        <!-- Sticky Full-Width Top Bar -->
+        <header
+          class="shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface px-4 sm:px-6 lg:px-8 py-3"
+        >
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <a
+              nz-button
+              nzType="text"
+              class="inline-flex! items-center! justify-center! w-9! h-9! p-0! rounded-lg! shrink-0 text-text-muted! hover:text-text!"
+              [routerLink]="backCommands()"
+              [attr.aria-label]="'Back to ' + collectionName()"
+              nz-tooltip
+              [nzTooltipTitle]="'Back to ' + collectionName()"
             >
-              <div class="min-w-0 flex-1">
-                @if (ctx.detail.value(); as col) {
-                  <p
-                    class="m-0 mb-1 flex items-center gap-1.5 text-xs font-semibold text-text-muted"
-                  >
-                    @if (col.icon) {
-                      <app-tracker-icon [icon]="col.icon" />
-                    }
-                    <span class="truncate">{{ col.name }}</span>
-                  </p>
-                }
-                <h1
-                  class="m-0 text-lg sm:text-xl font-bold leading-snug text-text break-words"
+              <nz-icon nzType="arrow-left" />
+            </a>
+
+            <div class="min-w-0 flex-1">
+              @if (ctx.detail.value(); as col) {
+                <p
+                  class="m-0 flex items-center gap-1.5 text-xs font-medium text-text-muted"
                 >
-                  {{ title() }}
-                </h1>
-              </div>
-
-              <div class="flex items-center gap-2 shrink-0">
-                @if (mode() === "view") {
-                  @if (ctx.canEdit()) {
-                    <button
-                      nz-button
-                      nzType="default"
-                      nzDanger
-                      type="button"
-                      (click)="panel()?.remove()"
-                    >
-                      Delete
-                    </button>
+                  @if (col.icon) {
+                    <app-tracker-icon [icon]="col.icon" />
                   }
-                  <button
-                    nz-button
-                    nzType="default"
-                    type="button"
-                    (click)="panel()?.shareRecord()"
-                    nz-tooltip="Share record"
-                    aria-label="Share record"
-                  >
-                    <nz-icon nzType="share-alt" />
-                  </button>
-                  @if (ctx.canEdit()) {
-                    <button
-                      nz-button
-                      nzType="primary"
-                      type="button"
-                      (click)="panel()?.switchToEdit()"
-                    >
-                      Edit
-                    </button>
-                  }
-                } @else {
-                  <button
-                    nz-button
-                    nzType="default"
-                    type="button"
-                    [disabled]="saving()"
-                    (click)="panel()?.cancelEdit()"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    nz-button
-                    nzType="primary"
-                    type="button"
-                    [nzLoading]="saving()"
-                    [disabled]="saving()"
-                    (click)="panel()?.submitForm()"
-                  >
-                    {{ saving() ? "Saving…" : "Save changes" }}
-                  </button>
-                }
-              </div>
-            </header>
-
-            <!-- Record Body -->
-            <div class="p-4 sm:p-6">
-              <app-record-detail-panel
-                [mode]="mode()"
-                [record]="r"
-                [references]="references()"
-                (saved)="onSaved($event)"
-                (deleted)="onDeleted()"
-                (editRequested)="switchToEdit()"
-                (cancelRequested)="switchToView()"
-              />
+                  <span class="truncate">{{ col.name }}</span>
+                </p>
+              }
+              <h1
+                class="m-0 text-lg sm:text-xl font-bold leading-snug text-text truncate"
+              >
+                {{ title() }}
+              </h1>
             </div>
-          </article>
-        }
-      </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            @if (mode() === "view") {
+              @if (ctx.canEdit()) {
+                <button
+                  nz-button
+                  nzType="default"
+                  nzDanger
+                  type="button"
+                  (click)="panel()?.remove()"
+                >
+                  Delete
+                </button>
+              }
+              <button
+                nz-button
+                nzType="default"
+                type="button"
+                (click)="panel()?.shareRecord()"
+                nz-tooltip="Share record"
+                aria-label="Share record"
+              >
+                <nz-icon nzType="share-alt" />
+              </button>
+              @if (ctx.canEdit()) {
+                <button
+                  nz-button
+                  nzType="primary"
+                  type="button"
+                  (click)="panel()?.switchToEdit()"
+                >
+                  Edit
+                </button>
+              }
+            } @else {
+              <button
+                nz-button
+                nzType="default"
+                type="button"
+                [disabled]="saving()"
+                (click)="panel()?.cancelEdit()"
+              >
+                Cancel
+              </button>
+              <button
+                nz-button
+                nzType="primary"
+                type="button"
+                [nzLoading]="saving()"
+                [disabled]="saving()"
+                (click)="panel()?.submitForm()"
+              >
+                {{ saving() ? "Saving…" : "Save changes" }}
+              </button>
+            }
+          </div>
+        </header>
+
+        <!-- Full-Page Scrollable Body -->
+        <div
+          class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-[calc(36px+env(safe-area-inset-bottom))]"
+        >
+          <div class="w-full max-w-5xl">
+            <app-record-detail-panel
+              [mode]="mode()"
+              [record]="r"
+              [references]="references()"
+              (saved)="onSaved($event)"
+              (deleted)="onDeleted()"
+              (editRequested)="switchToEdit()"
+              (cancelRequested)="switchToView()"
+            />
+          </div>
+        </div>
+      }
     </div>
   `,
   styles: `

@@ -931,6 +931,7 @@ export class CollectionBuilder {
       text: "font-size",
       longText: "file-text",
       richText: "form",
+      checklist: "check-square",
       number: "number",
       currency: "dollar",
       date: "calendar",
