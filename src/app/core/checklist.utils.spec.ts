@@ -52,10 +52,10 @@ test("Lucifer scenario: 3 seasons with 26 episodes + 3 seasons with 12 episodes 
   });
   assert.equal(checklistToSummaryText(doc), "26/114 (23%)");
 
-  // Next unchecked should be Season 2 Episode 1
+  // Next unchecked should be Season 2 Item 1
   const next = findFirstUnchecked(doc);
   assert.equal(next?.group.title, "Season 2");
-  assert.equal(next?.item.title, "Episode 1");
+  assert.equal(next?.item.title, "Item 1");
 
   // Filter watched vs unwatched on Season 2 after checking 1 episode
   const s2Id = doc.groups[1].id;
@@ -109,5 +109,5 @@ test("countUncheckedBefore and markUpToItem mark all earlier episodes in a seaso
     groupCount: 1,
   });
   assert.equal(countUncheckedBefore(doc, g1, ep8.id), 0);
-  assert.equal(findFirstUnchecked(doc)?.item.title, "Episode 9");
+  assert.equal(findFirstUnchecked(doc)?.item.title, "Item 9");
 });

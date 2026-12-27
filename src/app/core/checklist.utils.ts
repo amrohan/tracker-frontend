@@ -58,7 +58,7 @@ export function parseChecklist(value: unknown): ChecklistDocument {
             title:
               typeof item.title === "string" && item.title.trim()
                 ? item.title.trim()
-                : `Episode ${idx + 1}`,
+                : `Item ${idx + 1}`,
             checked: item.checked === true,
             watchedDate:
               typeof item.watchedDate === "string" && item.watchedDate.trim()
@@ -116,10 +116,10 @@ export function addGroup(
   doc: ChecklistDocument,
   title: string,
   itemCount: number,
-  itemPrefix = "Episode",
+  itemPrefix = "Item",
 ): ChecklistDocument {
   const count = Math.max(0, Math.min(500, Math.floor(itemCount)));
-  const cleanTitle = title.trim() || `Season ${doc.groups.length + 1}`;
+  const cleanTitle = title.trim() || `Group ${doc.groups.length + 1}`;
   const items: ChecklistItem[] = [];
   for (let i = 1; i <= count; i++) {
     items.push({
@@ -144,7 +144,7 @@ export function addItemToGroup(
   doc: ChecklistDocument,
   groupId: string,
   title?: string,
-  itemPrefix = "Episode",
+  itemPrefix = "Item",
 ): ChecklistDocument {
   return {
     type: "checklist",

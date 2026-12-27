@@ -220,11 +220,15 @@ import { DynamicForm } from "./dynamic-form";
       .item {
         grid-template-columns: 1fr;
         gap: 4px;
-        padding: 11px 14px;
+        padding: 9px 10px;
+      }
+
+      .item.item-stacked {
+        padding: 9px 8px;
       }
 
       dt {
-        font-size: 0.75rem;
+        font-size: 0.72rem;
         text-transform: uppercase;
         letter-spacing: 0.04em;
       }

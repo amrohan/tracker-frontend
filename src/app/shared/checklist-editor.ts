@@ -64,7 +64,7 @@ import { RatingInput } from "./rating-input";
               <span class="cl-meta-dot" aria-hidden="true">·</span>
               <span class="cl-meta">
                 {{ progress().groupCount }}
-                {{ progress().groupCount === 1 ? "season" : "seasons" }}
+                {{ progress().groupCount === 1 ? "group" : "groups" }}
               </span>
             }
           </div>
@@ -76,11 +76,11 @@ import { RatingInput } from "./rating-input";
                 nzSize="small"
                 [ngModel]="filter()"
                 (ngModelChange)="filter.set($event)"
-                aria-label="Filter episodes"
+                aria-label="Filter items"
               >
                 <nz-option nzValue="all" nzLabel="All" />
-                <nz-option nzValue="unchecked" nzLabel="Unwatched" />
-                <nz-option nzValue="checked" nzLabel="Watched" />
+                <nz-option nzValue="unchecked" nzLabel="Remaining" />
+                <nz-option nzValue="checked" nzLabel="Done" />
               </nz-select>
             }
 
@@ -94,7 +94,7 @@ import { RatingInput } from "./rating-input";
                 (click)="toggleAddGroup()"
               >
                 <nz-icon [nzType]="showAddGroup() ? 'close' : 'plus'" />
-                <span>{{ showAddGroup() ? "Cancel" : "Add season" }}</span>
+                <span>{{ showAddGroup() ? "Cancel" : "Add group" }}</span>
               </button>
             }
           </div>
@@ -135,28 +135,28 @@ import { RatingInput } from "./rating-input";
                 (click)="onToggleItem(next.group.id, next.item.id, true)"
               >
                 <nz-icon nzType="check" />
-                <span>Watched</span>
+                <span>Done</span>
               </button>
             }
           </div>
         }
 
-        <!-- Add Season Inline Panel -->
+        <!-- Add Group Inline Panel -->
         @if (showAddGroup() && !readonly()) {
           <div class="cl-add-panel">
             <div class="cl-add-fields">
               <label class="cl-field">
-                <span>Season / Group</span>
+                <span>Group name</span>
                 <input
                   nz-input
                   type="text"
-                  placeholder="Season 1"
+                  placeholder="Group 1"
                   [ngModel]="newGroupTitle()"
                   (ngModelChange)="newGroupTitle.set($event)"
                 />
               </label>
               <label class="cl-field">
-                <span>Episodes</span>
+                <span>Items</span>
                 <input
                   nz-input
                   type="number"
@@ -184,7 +184,7 @@ import { RatingInput } from "./rating-input";
                 type="button"
                 (click)="onAddGroup()"
               >
-                Add season
+                Add group
               </button>
             </div>
           </div>
@@ -195,7 +195,7 @@ import { RatingInput } from "./rating-input";
       @if (doc().groups.length === 0) {
         <div class="cl-empty">
           <p class="m-0 text-sm text-text-muted">
-            No seasons or episodes yet.
+            No groups or items yet.
           </p>
           @if (!readonly()) {
             <button
@@ -207,7 +207,7 @@ import { RatingInput } from "./rating-input";
               (click)="toggleAddGroup()"
             >
               <nz-icon nzType="plus" />
-              <span>Add Season 1</span>
+              <span>Add Group 1</span>
             </button>
           }
         </div>
@@ -266,8 +266,8 @@ import { RatingInput } from "./rating-input";
                       type="button"
                       [disabled]="disabled()"
                       (click)="onAddItem(group.id)"
-                      [attr.aria-label]="'Add episode to ' + group.title"
-                      title="Add episode"
+                      [attr.aria-label]="'Add item to ' + group.title"
+                      title="Add item"
                     >
                       <nz-icon nzType="plus" />
                     </button>
@@ -280,7 +280,7 @@ import { RatingInput } from "./rating-input";
                       [disabled]="disabled()"
                       (click)="onRemoveGroup(group.id)"
                       [attr.aria-label]="'Remove ' + group.title"
-                      title="Remove season"
+                      title="Remove group"
                     >
                       <nz-icon nzType="delete" />
                     </button>
@@ -294,8 +294,8 @@ import { RatingInput } from "./rating-input";
                     <div class="cl-bulk-bar" role="status">
                       <span class="cl-bulk-text">
                         {{ bulk.count }} earlier
-                        {{ bulk.count === 1 ? "episode is" : "episodes are" }}
-                        unwatched
+                        {{ bulk.count === 1 ? "item is" : "items are" }}
+                        remaining
                       </span>
                       <div class="cl-bulk-actions">
                         <button
@@ -324,7 +324,7 @@ import { RatingInput } from "./rating-input";
                 }
                 @if (filteredItems.length === 0) {
                   <div class="cl-empty-filter">
-                    No {{ filter() === "checked" ? "watched" : "unwatched" }} episodes.
+                    No {{ filter() === "checked" ? "completed" : "remaining" }} items.
                   </div>
                 } @else {
                   <ul class="cl-items">
@@ -342,7 +342,7 @@ import { RatingInput } from "./rating-input";
                                 [ngModel]="editChecked()"
                                 (ngModelChange)="editChecked.set($event)"
                               >
-                                Watched
+                                Done
                               </label>
                               <button
                                 nz-button
@@ -362,7 +362,7 @@ import { RatingInput } from "./rating-input";
                               <input
                                 nz-input
                                 type="text"
-                                placeholder="Episode title"
+                                placeholder="Item title"
                                 [ngModel]="editTitle()"
                                 (ngModelChange)="editTitle.set($event)"
                               />
@@ -370,7 +370,7 @@ import { RatingInput } from "./rating-input";
 
                             <div class="cl-editor-grid">
                               <div class="cl-field">
-                                <span>Watch date</span>
+                                <span>Date</span>
                                 <nz-date-picker
                                   class="w-full"
                                   [ngModel]="editWatchedDate()"
@@ -471,7 +471,7 @@ import { RatingInput } from "./rating-input";
                                     (click)="confirmMarkUpTo(group.id, item.id)"
                                     nz-tooltip
                                     nzTooltipTitle="Check up to here"
-                                    [attr.aria-label]="'Mark all episodes up to ' + item.title + ' watched'"
+                                    [attr.aria-label]="'Mark all items up to ' + item.title + ' done'"
                                   >
                                     <nz-icon nzType="vertical-align-top" />
                                   </button>
@@ -916,16 +916,44 @@ import { RatingInput } from "./rating-input";
     }
 
     @media (max-width: 560px) {
+      .cl-root {
+        gap: 8px;
+      }
+
+      .cl-summary {
+        padding: 10px 10px;
+        border-radius: 10px;
+      }
+
+      .cl-next {
+        margin-top: 8px;
+        padding: 8px 10px;
+      }
+
+      .cl-groups {
+        border-radius: 10px;
+      }
+
+      .cl-group-head {
+        min-height: 44px;
+        padding: 6px 8px 6px 10px;
+        gap: 6px;
+      }
+
       .cl-group-track {
         display: none;
       }
 
       .cl-item-row {
-        padding-left: 16px;
+        padding: 8px 8px 8px 12px;
+      }
+
+      .cl-bulk-bar {
+        padding: 8px 10px 8px 12px;
       }
 
       .cl-editor {
-        padding-left: 14px;
+        padding: 10px;
       }
 
       .cl-editor-grid,
@@ -950,7 +978,7 @@ export class ChecklistEditor {
 
   protected readonly filter = signal<ChecklistFilterMode>("all");
   protected readonly showAddGroup = signal(false);
-  protected readonly newGroupTitle = signal("Season 1");
+  protected readonly newGroupTitle = signal("Group 1");
   protected readonly newGroupCount = signal(12);
   protected readonly pendingBulk = signal<{
     groupId: string;
@@ -1003,7 +1031,7 @@ export class ChecklistEditor {
   protected toggleAddGroup(): void {
     const opening = !this.showAddGroup();
     if (opening) {
-      this.newGroupTitle.set(`Season ${this.doc().groups.length + 1}`);
+      this.newGroupTitle.set(`Group ${this.doc().groups.length + 1}`);
       this.newGroupCount.set(12);
     }
     this.showAddGroup.set(opening);

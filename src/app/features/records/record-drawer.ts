@@ -260,9 +260,24 @@ import { RecordDetailPanel } from "./record-detail-panel";
       overscroll-behavior: contain;
     }
 
+    ::ng-deep .pt-mobile-bottom-sheet .ant-drawer-body {
+      padding: 12px;
+    }
+
+    ::ng-deep .pt-mobile-bottom-sheet .ant-drawer-header,
+    ::ng-deep .pt-mobile-bottom-sheet .ant-drawer-footer {
+      padding: 12px 14px;
+    }
+
     ::ng-deep .pt-record-modal .ant-modal-content {
       border-radius: 16px;
       overflow: hidden;
+    }
+
+    @media (max-width: 560px) {
+      ::ng-deep .pt-record-modal .ant-modal-body {
+        padding: 12px;
+      }
     }
   `,
 })
