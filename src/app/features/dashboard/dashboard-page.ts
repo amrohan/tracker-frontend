@@ -43,12 +43,12 @@ const VIEW_MODE_KEY = "pt-dashboard-view";
         <!-- ================= COMPACT DASHBOARD TOP BAR ================= -->
         <header class="flex flex-col gap-3 mb-4">
           <div class="flex items-center justify-between gap-3">
-            <div class="flex items-baseline gap-2.5 min-w-0">
-              <h1 class="app-page-title m-0 text-lg sm:text-xl leading-tight">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <h1 class="app-page-title m-0! p-0! text-lg sm:text-xl leading-none!">
                 Trackers
               </h1>
               @if (all().length > 0) {
-                <span class="text-xs text-text-muted tabular-nums whitespace-nowrap">
+                <span class="text-xs leading-none text-text-muted tabular-nums whitespace-nowrap">
                   {{ all().length }} · {{ totalRecords() }}
                   {{ totalRecords() === 1 ? "record" : "records" }}
                 </span>
@@ -257,7 +257,7 @@ const VIEW_MODE_KEY = "pt-dashboard-view";
           </div>
         } @else if (viewMode() === "grid") {
           <div
-            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4 gap-3"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-3.5"
           >
             @for (c of visible(); track c.id) {
               <app-collection-card

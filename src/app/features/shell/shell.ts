@@ -53,29 +53,29 @@ import { TrackerIcon } from "../../shared/tracker-icon";
     <div class="h-dvh flex flex-col overflow-hidden bg-surface-container text-text">
       <!-- ================= FIXED SHELL HEADER ================= -->
       <header
-        class="shrink-0 h-11 bg-surface border-b border-outline-variant z-30"
+        class="shrink-0 h-12 bg-surface border-b border-outline-variant z-30"
       >
         <div
-          class="h-full w-full px-3 md:px-4 flex items-center justify-between gap-2"
+          class="h-full w-full px-2.5 sm:px-3.5 md:px-4 flex items-center justify-between gap-2"
         >
           <!-- Left: Menu toggle (mobile), Sidebar toggle (desktop), Brand, Collection Switcher -->
-          <div class="flex items-center gap-2 min-w-0">
+          <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 h-full">
             <button
               nz-button
               nzType="text"
               type="button"
-              class="md:hidden! inline-flex! items-center! justify-center! w-8! h-8! p-0! text-text-secondary!"
+              class="md:hidden! inline-flex! items-center! justify-center! w-8! h-8! p-0! rounded-lg! text-text-secondary!"
               (click)="mobileMenuOpen.set(true)"
               aria-label="Open navigation menu"
             >
-              <nz-icon nzType="menu" class="text-lg" />
+              <nz-icon nzType="menu" class="text-[17px]" />
             </button>
 
             <button
               nz-button
               nzType="text"
               type="button"
-              class="hidden! lg:inline-flex! items-center! justify-center! w-8! h-8! p-0! text-text-secondary!"
+              class="hidden! lg:inline-flex! items-center! justify-center! w-8! h-8! p-0! rounded-lg! text-text-secondary!"
               (click)="toggleSidebar()"
               [attr.aria-label]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
               nz-tooltip
@@ -86,23 +86,28 @@ import { TrackerIcon } from "../../shared/tracker-icon";
 
             <a
               routerLink="/"
-              class="inline-flex items-center gap-2.5 shrink-0 text-text hover:text-text no-underline rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+              class="inline-flex items-center gap-2 shrink-0 text-text hover:text-text no-underline rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Tracker home"
             >
               <span
-                class="w-7 h-7 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center font-bold text-sm select-none"
+                class="brand-mark inline-flex items-center justify-center font-bold text-xs select-none"
                 aria-hidden="true"
                 >▤</span
               >
               <span
-                class="hidden min-[380px]:inline font-bold text-base tracking-tight text-text"
+                class="hidden min-[380px]:inline font-bold text-[15px] leading-none tracking-tight text-text"
                 >Tracker</span
               >
             </a>
 
-            <!-- Desktop: Collection Switcher & Breadcrumb -->
-            <div class="hidden md:flex items-center gap-1.5 min-w-0">
-              <span class="text-outline select-none px-1" aria-hidden="true">/</span>
+            <!-- Breadcrumb & Switcher (shown on mobile only when inside a tracker, always on md+) -->
+            <div
+              class="items-center gap-1 min-w-0"
+              [class.hidden]="!header.detail()"
+              [class.flex]="!!header.detail()"
+              [class.md:flex]="true"
+            >
+              <span class="text-outline select-none px-0.5 leading-none" aria-hidden="true">/</span>
               <button
                 nz-button
                 nzType="text"
@@ -111,30 +116,30 @@ import { TrackerIcon } from "../../shared/tracker-icon";
                 [nzDropdownMenu]="switcherMenu"
                 nzTrigger="click"
                 nzPlacement="bottomLeft"
-                class="switcher-trigger inline-flex! items-center! gap-2! px-2.5! h-8! rounded-lg! max-w-72"
+                class="switcher-trigger inline-flex! items-center! gap-1.5! px-2! h-8! rounded-lg! max-w-44 sm:max-w-64 md:max-w-72"
                 aria-label="Switch tracker"
               >
                 @if (header.detail(); as d) {
-                  <app-tracker-icon [icon]="d.icon" class="text-sm shrink-0" />
-                  <span class="truncate font-semibold text-sm text-text">{{
+                  <app-tracker-icon [icon]="d.icon" class="text-sm shrink-0 leading-none" />
+                  <span class="truncate font-semibold text-[13px] leading-none text-text">{{
                     d.title
                   }}</span>
                 } @else {
                   <nz-icon nzType="appstore" class="text-text-muted text-sm" />
-                  <span class="font-medium text-sm text-text-secondary"
+                  <span class="font-medium text-[13px] leading-none text-text-secondary"
                     >All trackers</span
                   >
                 }
                 <nz-icon
                   nzType="down"
-                  class="text-[11px] text-text-muted shrink-0"
+                  class="text-[10px] text-text-muted shrink-0"
                 />
               </button>
             </div>
           </div>
 
-          <!-- Right: Theme Toggle & Account Menu -->
-          <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Right: Search, Quick add (outside tracker), Theme, Account -->
+          <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               nz-button
               nzType="text"
@@ -144,34 +149,37 @@ import { TrackerIcon } from "../../shared/tracker-icon";
               [disabled]="globalSearchOpen()"
               nz-tooltip
               nzTooltipTitle="Search (⌘K / Ctrl+K)"
-              class="header-action inline-flex! items-center! justify-center! gap-1.5! h-8! px-2! md:px-2.5! text-text-secondary!"
+              class="header-action inline-flex! items-center! justify-center! gap-1.5! h-8! rounded-lg! text-text-secondary!"
+              [class.w-8!]="!!header.detail()"
+              [class.p-0!]="!!header.detail()"
+              [class.px-2!]="!header.detail()"
             >
-              <nz-icon nzType="search" />
+              <nz-icon nzType="search" class="text-[15px]" />
               @if (!header.detail()) {
-                <span class="hidden lg:inline text-xs font-medium">Search</span>
+                <span class="hidden sm:inline text-xs leading-none font-medium">Search</span>
               }
             </button>
 
-            <button
-              nz-button
-              nzType="primary"
-              type="button"
-              (click)="openQuickAdd()"
-              aria-label="Quick add a record"
-              [disabled]="quickAddOpen()"
-              nz-tooltip
-              nzTooltipTitle="Quick add"
-              class="header-action inline-flex! items-center! justify-center! gap-1.5! h-8! px-2! md:px-2.5! rounded-lg!"
-              [class.md:hidden!]="!!header.detail()"
-            >
-              <nz-icon nzType="plus" />
-              <span class="hidden lg:inline text-xs font-semibold">Quick add</span>
-            </button>
+            @if (!header.detail()) {
+              <button
+                nz-button
+                nzType="primary"
+                type="button"
+                (click)="openQuickAdd()"
+                aria-label="Quick add a record"
+                [disabled]="quickAddOpen()"
+                nz-tooltip
+                nzTooltipTitle="Quick add"
+                class="header-action header-quick-add inline-flex! items-center! justify-center! gap-1.5! h-8! px-2.5! rounded-lg!"
+              >
+                <nz-icon nzType="plus" class="text-[13px]" />
+                <span class="hidden sm:inline text-xs leading-none font-semibold">Quick add</span>
+              </button>
+            }
 
             <button
               nz-button
               nzType="text"
-              nzShape="circle"
               type="button"
               nz-dropdown
               [nzDropdownMenu]="themeMenu"
@@ -180,15 +188,14 @@ import { TrackerIcon } from "../../shared/tracker-icon";
               aria-label="Switch theme"
               nz-tooltip
               nzTooltipTitle="Switch theme"
-              class="inline-flex! items-center! justify-center! w-8! h-8! p-0! text-text-secondary!"
+              class="inline-flex! items-center! justify-center! w-8! h-8! p-0! rounded-lg! text-text-secondary!"
             >
-              <nz-icon [nzType]="icon()" />
+              <nz-icon [nzType]="icon()" class="text-[15px]" />
             </button>
 
             <button
               nz-button
               nzType="text"
-              nzShape="circle"
               type="button"
               nz-dropdown
               [nzDropdownMenu]="userMenu"
@@ -197,7 +204,7 @@ import { TrackerIcon } from "../../shared/tracker-icon";
               aria-label="Account options"
               nz-tooltip
               nzTooltipTitle="Account"
-              class="inline-flex! items-center! justify-center! w-8! h-8! p-0!"
+              class="inline-flex! items-center! justify-center! w-8! h-8! p-0! rounded-lg!"
             >
               <nz-avatar class="header-avatar" [nzText]="initials()" />
             </button>
@@ -532,6 +539,20 @@ import { TrackerIcon } from "../../shared/tracker-icon";
       overflow: hidden;
     }
 
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--app-primary);
+      color: var(--app-on-primary);
+      line-height: 1;
+      flex: none;
+    }
+
+    .header-quick-add {
+      border-radius: 8px !important;
+    }
+
     .switcher-trigger:hover {
       background: var(--app-surface-container-high) !important;
     }
@@ -548,9 +569,9 @@ import { TrackerIcon } from "../../shared/tracker-icon";
       color: var(--app-on-primary);
       font-size: 11px;
       font-weight: 700;
-      width: 30px;
-      height: 30px;
-      line-height: 30px;
+      width: 26px;
+      height: 26px;
+      line-height: 26px;
       flex-shrink: 0;
     }
 

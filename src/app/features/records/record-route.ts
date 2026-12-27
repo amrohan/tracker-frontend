@@ -17,7 +17,6 @@ import { combineLatest } from "rxjs";
 import { CollectionContext } from "../../core/collection-context";
 import { RecordReference, TrackerRecord } from "../../core/models";
 import { RecordsApi } from "../../core/records-api.service";
-import { TrackerIcon } from "../../shared/tracker-icon";
 import { recordLabel } from "../collection/record-list.utils";
 import { RecordDetailPanel } from "./record-detail-panel";
 
@@ -29,7 +28,6 @@ import { RecordDetailPanel } from "./record-detail-panel";
     NzIconModule,
     NzSpinModule,
     NzTooltipDirective,
-    TrackerIcon,
     RecordDetailPanel,
   ],
   template: `
@@ -55,13 +53,14 @@ import { RecordDetailPanel } from "./record-detail-panel";
       } @else if (record(); as r) {
         <!-- Sticky Full-Width Top Bar -->
         <header
-          class="shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface px-4 sm:px-6 lg:px-8 py-3"
+          class="shrink-0 h-11 flex items-center justify-between gap-2 border-b border-outline-variant bg-surface px-3 md:px-4"
         >
-          <div class="flex items-center gap-3 min-w-0 flex-1">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
             <a
               nz-button
               nzType="text"
-              class="inline-flex! items-center! justify-center! w-9! h-9! p-0! rounded-lg! shrink-0 text-text-muted! hover:text-text!"
+              nzSize="small"
+              class="inline-flex! items-center! justify-center! w-7! h-7! p-0! rounded-md! shrink-0 text-text-muted! hover:text-text!"
               [routerLink]="backCommands()"
               [attr.aria-label]="'Back to ' + collectionName()"
               nz-tooltip
@@ -71,32 +70,24 @@ import { RecordDetailPanel } from "./record-detail-panel";
             </a>
 
             <div class="min-w-0 flex-1">
-              @if (ctx.detail.value(); as col) {
-                <p
-                  class="m-0 flex items-center gap-1.5 text-xs font-medium text-text-muted"
-                >
-                  @if (col.icon) {
-                    <app-tracker-icon [icon]="col.icon" />
-                  }
-                  <span class="truncate">{{ col.name }}</span>
-                </p>
-              }
               <h1
-                class="m-0 text-lg sm:text-xl font-bold leading-snug text-text truncate"
+                class="app-page-title m-0! p-0! text-[15px] md:text-base leading-none! truncate"
               >
                 {{ title() }}
               </h1>
             </div>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 shrink-0">
             @if (mode() === "view") {
               @if (ctx.canEdit()) {
                 <button
                   nz-button
                   nzType="default"
                   nzDanger
+                  nzSize="small"
                   type="button"
+                  class="h-7! px-2.5! rounded-md! text-xs! font-medium!"
                   (click)="panel()?.remove()"
                 >
                   Delete
@@ -105,18 +96,22 @@ import { RecordDetailPanel } from "./record-detail-panel";
               <button
                 nz-button
                 nzType="default"
+                nzSize="small"
                 type="button"
+                class="inline-flex! items-center! justify-center! w-7! h-7! p-0! rounded-md!"
                 (click)="panel()?.shareRecord()"
                 nz-tooltip="Share record"
                 aria-label="Share record"
               >
-                <nz-icon nzType="share-alt" />
+                <nz-icon nzType="share-alt" class="text-[13px]" />
               </button>
               @if (ctx.canEdit()) {
                 <button
                   nz-button
                   nzType="primary"
+                  nzSize="small"
                   type="button"
+                  class="h-7! px-2.5! rounded-md! text-xs! font-semibold!"
                   (click)="panel()?.switchToEdit()"
                 >
                   Edit
@@ -126,7 +121,9 @@ import { RecordDetailPanel } from "./record-detail-panel";
               <button
                 nz-button
                 nzType="default"
+                nzSize="small"
                 type="button"
+                class="h-7! px-2.5! rounded-md! text-xs! font-medium!"
                 [disabled]="saving()"
                 (click)="panel()?.cancelEdit()"
               >
@@ -135,7 +132,9 @@ import { RecordDetailPanel } from "./record-detail-panel";
               <button
                 nz-button
                 nzType="primary"
+                nzSize="small"
                 type="button"
+                class="h-7! px-2.5! rounded-md! text-xs! font-semibold!"
                 [nzLoading]="saving()"
                 [disabled]="saving()"
                 (click)="panel()?.submitForm()"
@@ -150,8 +149,9 @@ import { RecordDetailPanel } from "./record-detail-panel";
         <div
           class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-[calc(36px+env(safe-area-inset-bottom))]"
         >
-          <div class="w-full max-w-5xl">
+          <div class="w-full max-w-6xl mx-auto">
             <app-record-detail-panel
+              layout="page"
               [mode]="mode()"
               [record]="r"
               [references]="references()"

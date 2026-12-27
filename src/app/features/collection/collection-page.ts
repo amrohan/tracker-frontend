@@ -67,9 +67,9 @@ import { RecordDrawer } from "../records/record-drawer";
                 />
               </div>
 
-              <div class="flex items-center gap-2 min-w-0">
+              <div class="flex items-center gap-2 min-w-0 h-full">
                 <h1
-                  class="m-0 text-sm md:text-[15px] font-bold tracking-tight text-text truncate"
+                  class="app-page-title m-0! p-0! text-[15px] md:text-base leading-none! truncate"
                   [title]="c.name"
                 >
                   {{ c.name }}
@@ -77,7 +77,7 @@ import { RecordDrawer } from "../records/record-drawer";
 
                 @if (c.role && c.role !== "owner") {
                   <span
-                    class="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary-container text-on-primary-container shrink-0"
+                    class="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] leading-none font-semibold bg-primary-container text-on-primary-container shrink-0"
                   >
                     <nz-icon [nzType]="c.role === 'editor' ? 'edit' : 'eye'" />
                     <span>{{ c.role === "editor" ? "Editor" : "Viewer" }}</span>
@@ -85,7 +85,7 @@ import { RecordDrawer } from "../records/record-drawer";
                 }
 
                 <span
-                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-container border border-outline-variant text-[11px] font-medium text-text-muted tabular-nums shrink-0"
+                  class="inline-flex items-center justify-center px-2 h-5 rounded-full bg-surface-container border border-outline-variant text-[11px] leading-none font-medium text-text-muted tabular-nums shrink-0"
                 >
                   {{ c.recordCount }}
                 </span>

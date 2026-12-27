@@ -44,24 +44,20 @@ import { DynamicForm } from "./dynamic-form";
   template: `
     @if (mode() === "view") {
       @if (record(); as r) {
-        <div class="view-content">
-          <dl class="fields">
-            @for (f of ctx.fields(); track f.id) {
-              <div
-                class="item"
-                [class.item-stacked]="
-                  f.type === 'richText' || f.type === 'checklist'
-                "
-              >
-                <dt>
-                  <nz-icon
-                    class="field-icon"
-                    [nzType]="typeIcon(f.type)"
-                    aria-hidden="true"
-                  />
-                  <span>{{ f.name }}</span>
-                </dt>
-                <dd>
+        @if (layout() === "page" && mainFields().length > 0) {
+          <!-- ================= 2-COLUMN DEDICATED PAGE LAYOUT ================= -->
+          <div class="page-grid">
+            <div class="page-main">
+              @for (f of mainFields(); track f.id) {
+                <section class="main-section">
+                  <h2 class="main-section-title">
+                    <nz-icon
+                      class="field-icon"
+                      [nzType]="typeIcon(f.type)"
+                      aria-hidden="true"
+                    />
+                    <span>{{ f.name }}</span>
+                  </h2>
                   <app-field-value
                     mode="detail"
                     [field]="f"
@@ -70,22 +66,88 @@ import { DynamicForm } from "./dynamic-form";
                     [interactive]="ctx.canEdit()"
                     (checklistChange)="saveChecklist(f.key, $event)"
                   />
-                </dd>
-              </div>
-            }
-          </dl>
+                </section>
+              }
+            </div>
 
-          <div class="meta">
-            <span class="meta-chip">
-              <nz-icon nzType="history" aria-hidden="true" />
-              Created {{ dateTime(r.createdAt) }}
-            </span>
-            <span class="meta-chip">
-              <nz-icon nzType="clock-circle" aria-hidden="true" />
-              Updated {{ dateTime(r.updatedAt) }}
-            </span>
+            <aside class="page-aside" aria-label="Record properties">
+              <div class="props-card">
+                <h2 class="props-heading">Details</h2>
+                <dl class="props-list">
+                  @for (f of propFields(); track f.id) {
+                    <div class="prop-row">
+                      <dt>
+                        <nz-icon
+                          class="field-icon"
+                          [nzType]="typeIcon(f.type)"
+                          aria-hidden="true"
+                        />
+                        <span>{{ f.name }}</span>
+                      </dt>
+                      <dd>
+                        <app-field-value
+                          mode="detail"
+                          [field]="f"
+                          [value]="r.values[f.key]"
+                          [references]="references()"
+                          [interactive]="ctx.canEdit()"
+                        />
+                      </dd>
+                    </div>
+                  }
+                </dl>
+
+                <div class="props-meta">
+                  <span>Created {{ dateTime(r.createdAt) }}</span>
+                  <span>Updated {{ dateTime(r.updatedAt) }}</span>
+                </div>
+              </div>
+            </aside>
           </div>
-        </div>
+        } @else {
+          <div class="view-content" [class.page-single]="layout() === 'page'">
+            <dl class="fields">
+              @for (f of ctx.fields(); track f.id) {
+                <div
+                  class="item"
+                  [class.item-stacked]="
+                    f.type === 'richText' || f.type === 'checklist'
+                  "
+                >
+                  <dt>
+                    <nz-icon
+                      class="field-icon"
+                      [nzType]="typeIcon(f.type)"
+                      aria-hidden="true"
+                    />
+                    <span>{{ f.name }}</span>
+                  </dt>
+                  <dd>
+                    <app-field-value
+                      mode="detail"
+                      [field]="f"
+                      [value]="r.values[f.key]"
+                      [references]="references()"
+                      [interactive]="ctx.canEdit()"
+                      (checklistChange)="saveChecklist(f.key, $event)"
+                    />
+                  </dd>
+                </div>
+              }
+            </dl>
+
+            <div class="meta">
+              <span class="meta-chip">
+                <nz-icon nzType="history" aria-hidden="true" />
+                Created {{ dateTime(r.createdAt) }}
+              </span>
+              <span class="meta-chip">
+                <nz-icon nzType="clock-circle" aria-hidden="true" />
+                Updated {{ dateTime(r.updatedAt) }}
+              </span>
+            </div>
+          </div>
+        }
       }
     } @else {
       <div class="form-content">
@@ -108,6 +170,117 @@ import { DynamicForm } from "./dynamic-form";
     }
   `,
   styles: `
+    /* ---------------- 2-Column Dedicated Page Layout ---------------- */
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .page-main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .main-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .main-section-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      font-family: var(--app-font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--app-text-muted);
+    }
+
+    .page-aside {
+      position: sticky;
+      top: 0;
+      min-width: 0;
+    }
+
+    .props-card {
+      border: 1px solid var(--app-outline-variant);
+      border-radius: 12px;
+      background: var(--app-surface-container-low);
+      overflow: hidden;
+    }
+
+    .props-heading {
+      margin: 0;
+      padding: 10px 14px;
+      font-family: var(--app-font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--app-text-muted);
+      border-bottom: 1px solid var(--app-outline-variant);
+      background: var(--app-surface-container);
+    }
+
+    .props-list {
+      margin: 0;
+    }
+
+    .prop-row {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--app-outline-variant);
+    }
+
+    .prop-row dt {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      padding-top: 0;
+    }
+
+    .prop-row dd {
+      font-size: 0.875rem;
+    }
+
+    .props-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 10px 14px;
+      font-size: 0.75rem;
+      color: var(--app-text-muted);
+    }
+
+    .page-single {
+      max-width: 780px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1023px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .page-aside {
+        position: static;
+        order: -1;
+      }
+    }
+
     /* ---------------- View Mode Fields List ---------------- */
     .view-content {
       display: flex;
@@ -246,6 +419,7 @@ export class RecordDetailPanel {
   readonly initialValues = input<Record<string, unknown> | undefined>(
     undefined,
   );
+  readonly layout = input<"stack" | "page">("stack");
 
   readonly saved = output<{
     record?: TrackerRecord;
@@ -268,6 +442,25 @@ export class RecordDetailPanel {
 
   readonly saving = signal(false);
   readonly serverErrors = signal<Record<string, string[]>>({});
+
+  protected readonly mainFields = computed(() =>
+    this.ctx
+      .fields()
+      .filter((f) => f.type === "checklist" || f.type === "richText" || f.type === "longText"),
+  );
+
+  protected readonly propFields = computed(() => {
+    const titleId = this.ctx.titleField()?.id;
+    return this.ctx
+      .fields()
+      .filter(
+        (f) =>
+          f.id !== titleId &&
+          f.type !== "checklist" &&
+          f.type !== "richText" &&
+          f.type !== "longText",
+      );
+  });
 
   readonly title = computed(() => {
     const m = this.mode();

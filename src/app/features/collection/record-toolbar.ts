@@ -31,13 +31,13 @@ export interface ActiveFilterChip {
   template: `
     <section class="flex flex-col gap-2" aria-label="Record controls">
       @if (compact()) {
-        <!-- ================= MOBILE COMPACT 2-ROW TOOLBAR (< 768px) ================= -->
-        <div class="flex items-center gap-1.5">
+        <!-- ================= MOBILE SINGLE-ROW TOOLBAR (< 768px) ================= -->
+        <div class="flex items-center gap-1">
           <div class="flex-1 min-w-0">
             <nz-input-wrapper class="mobile-search-wrap">
               <input
                 nz-input
-                placeholder="Search records…"
+                placeholder="Search…"
                 [value]="searchValue()"
                 (input)="search.emit(text($event))"
                 autocomplete="off"
@@ -58,9 +58,10 @@ export interface ActiveFilterChip {
 
           <button
             nz-button
-            nzType="default"
+            nzType="text"
+            nzSize="small"
             type="button"
-            class="tool-btn mobile-btn"
+            class="tool-btn mobile-icon-btn"
             [class.on]="filtersOpen() || activeFilterCount() > 0 || !!activeFilterName()"
             (click)="toggleFilters.emit()"
             [attr.aria-expanded]="filtersOpen()"
@@ -70,41 +71,32 @@ export interface ActiveFilterChip {
               nzType="filter"
               [nzTheme]="activeFilterCount() > 0 || activeFilterName() ? 'fill' : 'outline'"
             />
-            <span class="truncate max-w-28">{{
-              activeFilterName() ?? "Filters"
-            }}</span>
             @if (activeFilterCount() > 0) {
               <span class="count-badge">{{ activeFilterCount() }}</span>
             }
           </button>
-        </div>
-
-        <div class="flex items-center justify-between gap-1.5">
-          <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-            <button
-              nz-button
-              nzType="default"
-              type="button"
-              class="tool-btn mobile-row2-btn"
-              [class.on]="!!sortField()"
-              nz-dropdown
-              [nzDropdownMenu]="sortMenu"
-              nzTrigger="click"
-              aria-label="Sort records"
-            >
-              <nz-icon nzType="swap" [nzRotate]="90" />
-              <span class="truncate max-w-28">{{
-                sortField()?.name ?? "Sort"
-              }}</span>
-            </button>
-          </div>
 
           <button
             nz-button
             nzType="text"
-            nzShape="circle"
+            nzSize="small"
             type="button"
-            class="w-8! h-8! p-0! shrink-0 text-text-secondary!"
+            class="tool-btn mobile-icon-btn"
+            [class.on]="!!sortField()"
+            nz-dropdown
+            [nzDropdownMenu]="sortMenu"
+            nzTrigger="click"
+            aria-label="Sort records"
+          >
+            <nz-icon nzType="swap" [nzRotate]="90" />
+          </button>
+
+          <button
+            nz-button
+            nzType="text"
+            nzSize="small"
+            type="button"
+            class="w-7! h-7! p-0! shrink-0 text-text-secondary!"
             nz-dropdown
             [nzDropdownMenu]="moreMenu"
             nzTrigger="click"
@@ -393,6 +385,20 @@ export interface ActiveFilterChip {
       font-size: 12.5px !important;
     }
 
+    .tool-btn.mobile-icon-btn {
+      height: 30px !important;
+      min-width: 30px !important;
+      padding: 0 6px !important;
+      border-radius: 6px !important;
+    }
+
+    ::ng-deep .mobile-search-wrap.ant-input-affix-wrapper {
+      height: 30px !important;
+      padding: 0 8px !important;
+      border-radius: 6px !important;
+      font-size: 13px !important;
+    }
+
     .tool-btn.on {
       border-color: var(--app-primary) !important;
       color: var(--app-primary) !important;
@@ -411,6 +417,20 @@ export interface ActiveFilterChip {
       padding: 0 8px !important;
       border-radius: 6px !important;
       font-size: 12.5px !important;
+    }
+
+    .tool-btn.mobile-icon-btn {
+      height: 30px !important;
+      min-width: 30px !important;
+      padding: 0 6px !important;
+      border-radius: 6px !important;
+    }
+
+    ::ng-deep .mobile-search-wrap.ant-input-affix-wrapper {
+      height: 30px !important;
+      padding: 0 8px !important;
+      border-radius: 6px !important;
+      font-size: 13px !important;
     }
 
     .tool-btn.on {
