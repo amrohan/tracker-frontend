@@ -521,7 +521,7 @@ function parseSavedViewConfig(json: string): SavedCollectionViewConfig {
             />
           } @else if (isMobile()) {
             <div
-              class="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-20"
+              class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 pt-1 pb-20"
             >
               <app-record-card-list
                 [collectionId]="collectionId()"
@@ -1363,7 +1363,7 @@ export class TableView {
           this.timelinePage.set(result.page);
           this.timelineHasMore.set(
             result.items.length > 0 &&
-              result.page * result.pageSize < result.total,
+            result.page * result.pageSize < result.total,
           );
         })
         .catch((error: unknown) => {
@@ -1619,10 +1619,10 @@ export class TableView {
       field.type === "date"
         ? toIsoDate(date)
         : new Date(
-            date.getFullYear(),
-            date.getMonth(),
-            date.getDate(),
-          ).toISOString();
+          date.getFullYear(),
+          date.getMonth(),
+          date.getDate(),
+        ).toISOString();
     this.ctx.openCreate({ [field.key]: initialValue });
   }
 
